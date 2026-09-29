@@ -1,0 +1,62 @@
+#ifndef VECTOR_HH
+#define VECTOR_HH
+
+#include <cmath>
+#include <iostream>
+
+struct Vec3 {
+    double x, y, z;
+
+    Vec3 operator+(const Vec3& o) const {
+        return Vec3{x + o.x, y + o.y, z + o.z};
+    }
+
+    Vec3 operator-(const Vec3& o) const {
+        return Vec3{x - o.x, y - o.y, z - o.z};
+    }
+
+    Vec3 operator*(double o) const {
+        return Vec3{x * o, y * o, z * o};
+    }
+
+    Vec3 operator*(const Vec3& o) const {
+        return Vec3{x * o.x, y * o.y, z * o.z};
+    }
+
+    bool operator==(const Vec3& o) const {
+        return x == o.x && y == o.y && z == o.z;
+    }
+
+    double dot(const Vec3& o) const {
+        return x * o.x + y * o.y + z * o.z;
+    }
+
+    Vec3 cross(const Vec3& o) const {
+        return Vec3{
+            y * o.z - z * o.y,
+            z * o.x - x * o.z,
+            x * o.y - y * o.x
+        };
+    }
+
+    double length() const {
+        return sqrt(x * x + y * y + z * z);
+    }
+
+    double length_sqaured() const {
+        return x * x + y * y + z * z;
+    }
+
+    Vec3 normalized() const {
+        double inv_length = 1.0 / this->length();
+        return Vec3{
+            x * inv_length, 
+            y * inv_length, 
+            z * inv_length
+        };
+    }
+};
+
+std::ostream& operator<<(std::ostream& os, const Vec3& v);
+
+#endif /* VECTOR_HH */
