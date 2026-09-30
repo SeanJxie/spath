@@ -1,34 +1,34 @@
 #include "renderer.hh"
 
-void Renderer::render_slow(const char* filename) {
+void Renderer::render_slow(const char* filename, bool write_preview) {
     int width = m_image_buffer.m_width;
     int height = m_image_buffer.m_height;
 
-    Path_integrator integrator;
+    int samples_per_pixel = m_settings.samples_per_pixel;
+
+    Path_integrator integrator(m_settings.max_bounces);
     Uniform_sampler sampler(67);
 
     Ray ray;
     Vec3 output_radiance; // Radiance will be compressed into 3 channels R, G, B
 
-    for (int i = 0; i < height; ++i) {
-        std::cout << "[RENDERER] Rendering scanline: " << i + 1 << std::endl;
-        for (int j = 0; j < width; ++j) {
+    for (int sample = 0; sample < samples_per_pixel; ++sample) {
+        std::cout << "\r[RENDERER] Rendering sample " << sample + 1 << " of " << samples_per_pixel << std::flush;
 
-            output_radiance = Vec3{0.0, 0.0, 0.0};
-            for (int k = 0; k < m_samples_per_pixel; ++k) {
+        for (int i = 0; i < height; ++i) {
+            for (int j = 0; j < width; ++j) {
                 ray = m_camera.cast_ray(i, j, sampler.get_2d());            
-                output_radiance = output_radiance + integrator.incoming_radiance(ray, m_scene, sampler);
+                m_image_buffer.add_pixel_sample(
+                    i, j, 
+                    integrator.incoming_radiance(ray, m_scene, sampler, 0)
+                );
             }
+        }
 
-            output_radiance = output_radiance * (1.0 / m_samples_per_pixel);
-
-            m_image_buffer.write_pixel(i, j, 
-                static_cast<int>(std::round(255.0 * output_radiance.x)),
-                static_cast<int>(std::round(255.0 * output_radiance.y)),
-                static_cast<int>(std::round(255.0 * output_radiance.z))
-            );
+        if (write_preview) {
+            m_image_buffer.save_image_raw("preview.raw", sample + 1);
         }
     }
 
-    m_image_buffer.save_image_png(filename);
+    //m_image_buffer.save_image_png(filename);
 }

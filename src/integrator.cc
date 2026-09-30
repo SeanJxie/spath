@@ -1,6 +1,10 @@
 #include "integrator.hh"
 
-Vec3 Path_integrator::incoming_radiance(const Ray& ray, const Scene& scene, Sampler& sampler) const {
+Vec3 Path_integrator::incoming_radiance(const Ray& ray, const Scene& scene, Sampler& sampler, int depth) const {
+
+    if (depth > m_max_bounces) {
+        return Vec3{0.0, 0.0, 0.0};
+    }
 
     ShapeIntersection intersection;
     bool we_have_a_hit = scene.intersect(ray, intersection); // it is 3am, but I need to get this done
@@ -27,7 +31,7 @@ Vec3 Path_integrator::incoming_radiance(const Ray& ray, const Scene& scene, Samp
     Ray next_ray{intersection.position + intersection.normal * EPSILON, sample.incoming_direction};
 
     // Evaluate the rendering equation!
-    Vec3 next_incoming_radiance = incoming_radiance(next_ray, scene, sampler);
+    Vec3 next_incoming_radiance = incoming_radiance(next_ray, scene, sampler, depth + 1);
 
     double cosine_theta = std::max(0.0, intersection.normal.dot(sample.incoming_direction));
 

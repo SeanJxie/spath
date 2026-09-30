@@ -8,29 +8,6 @@
 #include "renderer.hh"
 #include "bvh.hh"
 
-void test_image() {
-    Image im(1000, 1000);
-
-    im.write_pixel(0, 0, 255, 0, 255);
-    im.write_pixel(99, 99, 255, 0, 255);
-    im.write_pixel(0, 99, 255, 0, 255);
-    im.write_pixel(99, 0, 255, 0, 255);
-
-    int i, j;
-    double width = static_cast<double>(im.m_width);
-    double height = static_cast<double>(im.m_height);
-    for (i = 0; i < height; ++i) {
-        for (j = 0; j < width; ++j) {
-            double inorm = i / height - 0.5;
-            double jnorm = j / width - 0.5;
-            if (inorm * inorm + jnorm * jnorm <= 0.25 * 0.25) {
-                im.write_pixel(i, j, 255, 255, 255);
-            }
-        }
-    }
-
-    im.save_image_png("test.png");
-}
 
 void test_intersection() {
     int width = 1280;
@@ -63,7 +40,7 @@ void test_intersection() {
         
         Camera cam(Vec3{0, 0, 0}, width, height, 0, 0);
 
-        Renderer rend(scene, cam);
+        Renderer rend(scene, cam, Renderer_settings{1, 10});
         
         // scene.m_use_acceleration_structure = false;
 
@@ -81,7 +58,7 @@ void test_intersection() {
         scene.build();
 
         auto start = std::chrono::steady_clock::now();
-        rend.render_slow("");
+        rend.render_slow("", false);
         auto end = std::chrono::steady_clock::now();
 
         auto elapsed_bvh = end - start;
@@ -124,9 +101,9 @@ void test_path() {
     scene.build();
 
     Camera cam(Vec3{0, 0, 0}, width, height, 0, 0);
-    Renderer rend(scene, cam);
+    Renderer rend(scene, cam, Renderer_settings{1, 10});
 
-    rend.render_slow("skybox.png");
+    rend.render_slow("skybox.png", false);
 }
 
 void test_bvh() {
@@ -181,8 +158,71 @@ void test_bvh() {
     bboxes_output.close();
 }
 
-int main() {
-    test_path();
+
+void parse_scene_and_render(const char* scene_filename) {
+
+    // Store settings
+    int image_width, image_height;
+
+    Renderer_settings renderer_settings;
+    
+    Vec3 camera_position;
+    double fov;
+    double aperture_radius;
+
+    bool use_bvh;
+
+    std::string output_filename;
+
+    Scene scene;
+
+    std::ifstream scene_file(scene_filename);
+    std::string keyword;
+
+    while (scene_file >> keyword) {
+        if (keyword == "IMAGE_DIMENSIONS") {
+            scene_file >> image_width >> image_height;
+        } else if (keyword == "SAMPLES_PER_PIXEL") {
+            scene_file >> renderer_settings.samples_per_pixel;
+        } else if (keyword == "MAXIMUM_RAY_BOUNCES") {
+            scene_file >> renderer_settings.max_bounces;
+        } else if (keyword == "CAMERA_POSITION") {
+            scene_file >> camera_position.x >> camera_position.y >> camera_position.z;
+        } else if (keyword == "CAMERA_FIELD_OF_VIEW") {
+            scene_file >> fov;
+        } else if (keyword == "CAMERA_APERTURE_RADIUS") {
+            scene_file >> aperture_radius;
+        } else if (keyword == "USE_BVH_ACCELERATION") {
+            scene_file >> use_bvh;
+        } else if (keyword == "SPHERE") {
+            Vec3 position;
+            double radius;
+            scene_file >> position.x >> position.y >> position.z >> radius;
+            scene.add_shape(std::make_unique<Sphere>(position, radius, Vec3{0.0, 0.0, 0.0}));
+        } else if (keyword == "OUTPUT_FILE") {
+            scene_file >> output_filename;
+        } else {
+            std::cout << "Unrecognized keyword: " << keyword << std::endl;
+        }
+    }
+
+    scene.m_use_acceleration_structure = use_bvh;
+    if (use_bvh) {
+        scene.build();
+    }
+
+    Camera camera(camera_position, image_width, image_height, fov, aperture_radius);
+    Renderer renderer(scene, camera, renderer_settings);
+
+    renderer.render_slow(output_filename.c_str(), true);
+}
+
+
+int main(int argc, char* argv[]) {
+    
+    if (argc == 2) {
+        parse_scene_and_render(argv[1]);
+    }
 
     return EXIT_SUCCESS;
 }
