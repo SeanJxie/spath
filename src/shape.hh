@@ -19,8 +19,9 @@ struct Shape {
 struct ShapeIntersection {
     Ray ray;
     double t = INTERSECT_MAX_T;
-    const Shape* shape;
+    Vec3 position;
     Vec3 normal;
+    const Shape* shape;
 };
 
 struct Sphere : public Shape {

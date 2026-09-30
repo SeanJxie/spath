@@ -29,8 +29,9 @@ bool Sphere::intersect(const Ray& ray, ShapeIntersection& intersection) const {
 
     intersection.ray = ray;
     intersection.t = root;
+    intersection.position = ray.at(root);
     intersection.shape = this;
-    intersection.normal = (ray.at(root) - m_position) * (1.0 / m_radius);
+    intersection.normal = (intersection.position - m_position) * (1.0 / m_radius);
 
     return true;
 }

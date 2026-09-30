@@ -21,6 +21,7 @@ struct Orthnormal_basis {
     }
 
     Vec3 to_world(const Vec3& point) const;
+    Vec3 from_world(const Vec3& point) const;
 
     Vec3 m_normal, m_tangent, m_bitangent;
 };

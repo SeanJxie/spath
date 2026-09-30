@@ -94,11 +94,35 @@ void test_intersection() {
     times_output.close();
 }
 
-void test_path_no_shapes() {
+void test_path() {
     int width = 1280;
     int height = 720;
 
     Scene scene;
+
+    // std::mt19937 gen(1234);
+    // std::uniform_real_distribution<double> z_distrib(10.0, 100.0);
+    // std::uniform_real_distribution<double> xy_distrib(-25.0, 25.0);
+    // std::uniform_real_distribution<double> r_distrib(1.0, 1.0);
+    // std::uniform_int_distribution<int> c_distrib(0, 255);
+    // for (int i = 0; i < 100; ++i) {
+
+    //     Vec3 position = Vec3{xy_distrib(gen), xy_distrib(gen), z_distrib(gen)};
+    //     double radius = r_distrib(gen);
+    //     Vec3 colour = Vec3{
+    //         static_cast<double>(c_distrib(gen)), 
+    //         static_cast<double>(c_distrib(gen)), 
+    //         static_cast<double>(c_distrib(gen))
+    //     };
+
+    //     scene.add_shape(std::make_unique<Sphere>(position, radius, colour));
+    // }
+
+    scene.add_shape(std::make_unique<Sphere>(Vec3{0.0, 0.0, 5.0}, 1.0, Vec3{0.0, 0.0, 0.0}));
+    scene.add_shape(std::make_unique<Sphere>(Vec3{0.0, 501, 5.0}, 500.0, Vec3{0.0, 0.0, 0.0}));
+
+    scene.build();
+
     Camera cam(Vec3{0, 0, 0}, width, height, 0, 0);
     Renderer rend(scene, cam);
 
@@ -158,7 +182,7 @@ void test_bvh() {
 }
 
 int main() {
-    test_path_no_shapes();
+    test_path();
 
     return EXIT_SUCCESS;
 }

@@ -17,12 +17,15 @@ struct Bsdf_sample {
 };
 
 struct Bsdf {
+    // Inputs and outputs should be in world space
     virtual Bsdf_sample sample(
         const Vec3& outgoing_direction, const ShapeIntersection& intersection, const Vec2& sample
     ) const = 0; 
 };
 
 struct Lambertian_bsdf : public Bsdf {
+    Lambertian_bsdf(const Vec3& albedo) : m_albedo(albedo) {};
+
     Bsdf_sample sample(
         const Vec3& outgoing_direction, const ShapeIntersection& intersection, const Vec2& sample
     ) const;
