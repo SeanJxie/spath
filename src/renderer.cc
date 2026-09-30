@@ -14,8 +14,13 @@ void Renderer::render_slow(const char* filename) {
         std::cout << "[RENDERER] Rendering scanline: " << i + 1 << std::endl;
         for (int j = 0; j < width; ++j) {
 
-            ray = m_camera.cast_ray(i, j);            
-            output_radiance = integrator.incoming_radiance(ray, m_scene, sampler);
+            output_radiance = Vec3{0.0, 0.0, 0.0};
+            for (int k = 0; k < m_samples_per_pixel; ++k) {
+                ray = m_camera.cast_ray(i, j, sampler.get_2d());            
+                output_radiance = output_radiance + integrator.incoming_radiance(ray, m_scene, sampler);
+            }
+
+            output_radiance = output_radiance * (1.0 / m_samples_per_pixel);
 
             m_image_buffer.write_pixel(i, j, 
                 static_cast<int>(std::round(255.0 * output_radiance.x)),

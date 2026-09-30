@@ -2,6 +2,6 @@
 #define CONST_HH
 
 constexpr double PI = 3.14159265358979323846;
-constexpr double EPSILON = 1e-8;
+constexpr double EPSILON = 1e-6;
 
 #endif /* CONST_HH */

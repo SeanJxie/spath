@@ -23,6 +23,8 @@ struct Renderer {
     const Camera& m_camera;
 
     Image m_image_buffer;
+
+    int m_samples_per_pixel = 4;
 };
 
 
