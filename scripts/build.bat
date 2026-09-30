@@ -10,6 +10,5 @@ g++ ^
 .\src\aabb.cc ^
 .\src\bvh.cc ^
 .\src\stb_image_write.cc ^
-.\src\stb_image.cc ^
 -o abc.exe ^
 -std=c++17

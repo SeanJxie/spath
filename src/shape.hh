@@ -20,6 +20,7 @@ struct ShapeIntersection {
     Ray ray;
     double t = INTERSECT_MAX_T;
     const Shape* shape;
+    Vec3 normal;
 };
 
 struct Sphere : public Shape {

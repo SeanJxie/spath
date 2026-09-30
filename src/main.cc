@@ -36,54 +36,62 @@ void test_intersection() {
     int width = 1280;
     int height = 720;
 
-    // Generate random shapes
-    Scene scene;
-
     std::mt19937 gen(1234);
     std::uniform_real_distribution<double> z_distrib(10.0, 100.0);
     std::uniform_real_distribution<double> xy_distrib(-25.0, 25.0);
     std::uniform_real_distribution<double> r_distrib(1.0, 1.0);
     std::uniform_int_distribution<int> c_distrib(0, 255);
 
-    for (int i = 0; i < 1000; ++i) {
-        scene.add_shape(
-            std::make_unique<Sphere>(
-                Vec3{xy_distrib(gen), xy_distrib(gen), z_distrib(gen)}, 
-                r_distrib(gen),
-                Vec3{static_cast<double>(c_distrib(gen)), static_cast<double>(c_distrib(gen)), static_cast<double>(c_distrib(gen))}
-            )
-        );
+    std::ofstream times_output("./times_only_acc.txt");
+    const int N_TESTS = 1000;
+
+    for (int k = 0; k < N_TESTS; ++k) {
+        std::cout << "TESTING FOR " << k + 1 << " SPHERES" << std::endl;
+
+        // Generate random shapes
+        Scene scene;
+
+        for (int i = 0; i < k + 1; ++i) {
+            scene.add_shape(
+                std::make_unique<Sphere>(
+                    Vec3{xy_distrib(gen), xy_distrib(gen), z_distrib(gen)}, 
+                    r_distrib(gen),
+                    Vec3{static_cast<double>(c_distrib(gen)), static_cast<double>(c_distrib(gen)), static_cast<double>(c_distrib(gen))}
+                )
+            );
+        }
+        
+        Camera cam(Vec3{0, 0, 0}, width, height, 0, 0);
+
+        Renderer rend(scene, cam);
+        
+        // scene.m_use_acceleration_structure = false;
+
+        // auto start = std::chrono::steady_clock::now();
+        // rend.render_slow("");
+        // auto end = std::chrono::steady_clock::now();
+
+        // auto elapsed_no_bvh = end - start;
+        // std::chrono::duration<double> sec_no_acc = elapsed_no_bvh; 
+        
+        // rend.m_image_buffer.clear();
+
+        scene.m_use_acceleration_structure = true;
+
+        scene.build();
+
+        auto start = std::chrono::steady_clock::now();
+        rend.render_slow("");
+        auto end = std::chrono::steady_clock::now();
+
+        auto elapsed_bvh = end - start;
+        std::chrono::duration<double> sec_acc = elapsed_bvh; 
+        
+        times_output << sec_acc.count() << std::endl;
+        //times_output << sec_no_acc.count() << " " << sec_acc.count()  << std::endl;
     }
-    
-    Camera cam(Vec3{0, 0, 0}, width, height, 0, 0);
 
-    Renderer rend(scene, cam);
-    
-    scene.m_use_acceleration_structure = false;
-
-    auto start = std::chrono::steady_clock::now();
-    rend.render_slow("abc_output_no_accel.png");
-    auto end = std::chrono::steady_clock::now();
-
-    auto elapsed_no_bvh = end - start;
-    std::chrono::duration<double> sec = elapsed_no_bvh; 
-
-    std::cout << "Without acceleration: " << sec.count() << " s" << std::endl;
-    
-    rend.m_image_buffer.clear();
-
-    scene.m_use_acceleration_structure = true;
-
-    scene.build();
-
-    start = std::chrono::steady_clock::now();
-    rend.render_slow("abc_output_accel.png");
-    end = std::chrono::steady_clock::now();
-
-    auto elapsed_bvh = end - start;
-    sec = elapsed_bvh; 
-    
-    std::cout << "With acceleration: " << sec.count() << " s" << std::endl;
+    times_output.close();
 }
 
 void test_bvh() {

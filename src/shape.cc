@@ -16,7 +16,7 @@ bool Sphere::intersect(const Ray& ray, ShapeIntersection& intersection) const {
         return false;
     }
 
-    double sqrt_d = sqrt(d);
+    double sqrt_d = std::sqrt(d);
     double a_inv = 1.0 / a;
     double root = (-b_half - sqrt_d) * a_inv;
 
@@ -30,6 +30,7 @@ bool Sphere::intersect(const Ray& ray, ShapeIntersection& intersection) const {
     intersection.ray = ray;
     intersection.t = root;
     intersection.shape = this;
+    intersection.normal = (ray.at(root) - m_position) * (1.0 / m_radius);
 
     return true;
 }

@@ -4,6 +4,22 @@
 #include <cmath>
 #include <iostream>
 
+struct Vec2 {
+    double x, y;
+
+    Vec2 operator+(const Vec2& o) const {
+        return Vec2{x + o.x, y + o.y};
+    }
+
+    Vec2 operator-(const Vec2& o) const {
+        return Vec2{x - o.x, y - o.y};
+    }
+
+    Vec2 operator*(double o) const {
+        return Vec2{x * o, y * o};
+    }
+};
+
 struct Vec3 {
     double x, y, z;
 
@@ -55,8 +71,13 @@ struct Vec3 {
             z * inv_length
         };
     }
+
+    // Vec3 reflect(Vec3 normal) const {
+    //     return *this - normal * 2.0 * this->dot(normal);
+    // }
 };
 
-std::ostream& operator<<(std::ostream& os, const Vec3& v);
+std::ostream& operator<<(std::ostream& stream, const Vec2& v);
+std::ostream& operator<<(std::ostream& stream, const Vec3& v);
 
 #endif /* VECTOR_HH */

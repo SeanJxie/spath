@@ -1,6 +1,5 @@
 #include "camera.hh"
 
-
 Ray Camera::cast_ray(unsigned int i, unsigned int j) const {
     // Locate the center of the top left pixel of the image plane as (0, 0)
     // Then we can get to any (i, j) by adding j * horizontal and i * vertical 
