@@ -1,7 +1,7 @@
 #include "renderer.hh"
 
 
-void Renderer::render_slow() {
+void Renderer::render_slow(const char* filename) {
     int i, j;
     int ht = m_image_buffer.m_height;
     int wt = m_image_buffer.m_width;
@@ -18,4 +18,6 @@ void Renderer::render_slow() {
             }
         }
     }
+
+    m_image_buffer.save_image_png(filename);
 }

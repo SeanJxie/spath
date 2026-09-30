@@ -18,7 +18,7 @@ struct Camera {
         m_pixel_step(1.0 / width) 
     {}
 
-    Ray cast_ray(unsigned int i, unsigned int j);
+    Ray cast_ray(unsigned int i, unsigned int j) const;
 
     Vec3 m_position;
     unsigned int m_width;

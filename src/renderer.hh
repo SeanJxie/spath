@@ -15,10 +15,10 @@ struct Renderer {
           m_image_buffer(Image(camera.m_width, camera.m_height)) 
     {};
 
-    void render_slow();
+    void render_slow(const char* filename);
 
     const Scene& m_scene;
-    Camera& m_camera;
+    const Camera& m_camera;
 
     Image m_image_buffer;
 };

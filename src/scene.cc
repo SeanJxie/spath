@@ -27,7 +27,5 @@ bool Scene::intersect(const Ray& ray, ShapeIntersection& intersection) const {
         }
     }
 
-    
-
     return hit;
 }

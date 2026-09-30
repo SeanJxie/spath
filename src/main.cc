@@ -62,15 +62,13 @@ void test_intersection() {
     scene.m_use_acceleration_structure = false;
 
     auto start = std::chrono::steady_clock::now();
-    rend.render_slow();
+    rend.render_slow("abc_output_no_accel.png");
     auto end = std::chrono::steady_clock::now();
 
     auto elapsed_no_bvh = end - start;
     std::chrono::duration<double> sec = elapsed_no_bvh; 
 
     std::cout << "Without acceleration: " << sec.count() << " s" << std::endl;
-
-    rend.m_image_buffer.save_image_png("abc_output_no_accel.png");
     
     rend.m_image_buffer.clear();
 
@@ -79,15 +77,13 @@ void test_intersection() {
     scene.build();
 
     start = std::chrono::steady_clock::now();
-    rend.render_slow();
+    rend.render_slow("abc_output_accel.png");
     end = std::chrono::steady_clock::now();
 
     auto elapsed_bvh = end - start;
     sec = elapsed_bvh; 
     
     std::cout << "With acceleration: " << sec.count() << " s" << std::endl;
-
-    rend.m_image_buffer.save_image_png("abc_output_accel.png");
 }
 
 void test_bvh() {
