@@ -3,6 +3,10 @@
 
 void Bvh::build(const std::vector<std::unique_ptr<Shape>>& shapes) {
 
+    if (shapes.empty()) {
+        return;
+    }
+
     // Populate our shape lookup table with "non owning access" to raw Shape pointers
     for (const std::unique_ptr<Shape>& shape : shapes) {
         m_shape_lookup.push_back(shape.get());
@@ -98,6 +102,10 @@ int Bvh::build_node(int range_start, int range_size, int depth) {
 
 // DFS traversal of BVH
 bool Bvh::intersect(const Ray& ray, ShapeIntersection& intersection, int root_index) const {
+
+    if (m_node_lookup.empty()) {
+        return false;
+    }
 
     const bvh_node& current = m_node_lookup[root_index];
 

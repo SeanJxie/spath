@@ -7,6 +7,8 @@
 #include "camera.hh"
 #include "shape.hh"
 #include "scene.hh"
+#include "integrator.hh"
+#include "sample.hh"
 
 struct Renderer {
     Renderer(const Scene& scene, Camera& camera) 

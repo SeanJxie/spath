@@ -13,4 +13,6 @@ Bsdf_sample Lambertian_bsdf::sample(const Vec3& outgoing_direction, const ShapeI
     out.incoming_direction = local_space.to_world(local_outgoing_direction);
 
     out.incoming_direction_pdf = intersection.normal.dot(out.incoming_direction);
+
+    return out;
 }

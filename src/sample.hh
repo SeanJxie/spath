@@ -8,11 +8,11 @@
 #include "vector.hh"
 
 struct Sampler {
-    virtual double get_1d() const = 0;
-    virtual Vec2 get_2d() const = 0;
+    virtual double get_1d() = 0;
+    virtual Vec2 get_2d() = 0;
 };
 
-struct Uniform_sampler {
+struct Uniform_sampler : public Sampler {
     Uniform_sampler(int seed) : m_generator(seed), m_distribution(0.0, 1.0) {};
 
     double get_1d() {

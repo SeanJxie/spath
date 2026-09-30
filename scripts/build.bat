@@ -9,6 +9,10 @@ g++ ^
 .\src\scene.cc ^
 .\src\aabb.cc ^
 .\src\bvh.cc ^
+.\src\sample.cc ^
+.\src\integrator.cc ^
+.\src\basis.cc ^
+.\src\bsdf.cc ^
 .\src\stb_image_write.cc ^
 -o abc.exe ^
 -std=c++17

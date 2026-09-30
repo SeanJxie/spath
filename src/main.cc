@@ -94,6 +94,17 @@ void test_intersection() {
     times_output.close();
 }
 
+void test_path_no_shapes() {
+    int width = 1280;
+    int height = 720;
+
+    Scene scene;
+    Camera cam(Vec3{0, 0, 0}, width, height, 0, 0);
+    Renderer rend(scene, cam);
+
+    rend.render_slow("skybox.png");
+}
+
 void test_bvh() {
     const int N_SPHERES = 10;
 
@@ -147,7 +158,7 @@ void test_bvh() {
 }
 
 int main() {
-    test_intersection();
+    test_path_no_shapes();
 
     return EXIT_SUCCESS;
 }
