@@ -4,8 +4,9 @@
 #include "vector.hh"
 #include "ray.hh"
 #include "aabb.hh"
+#include "material.hh"
 
-const double INTERSECT_MIN_T = 1e-5;
+const double INTERSECT_MIN_T = EPSILON;
 const double INTERSECT_MAX_T = 1e4;
 
 struct ShapeIntersection;
@@ -13,28 +14,33 @@ struct ShapeIntersection;
 struct Shape {
     virtual Aabb get_bounding_box() const = 0;
     virtual bool intersect(const Ray& r, ShapeIntersection& intersection) const = 0;
-    virtual Vec3 get_colour() const = 0;
+    virtual const Material& get_material() const = 0;
+    virtual ~Shape() = default;
 };
 
 struct ShapeIntersection {
-    Ray ray;
     double t = INTERSECT_MAX_T;
     Vec3 position;
     Vec3 normal;
-    const Shape* shape;
+    const Material* material;
+
+    // Uses the info it alread has to generate a bsdf sample
+    Bsdf_sample sample(const Vec3& outgoing_direction, const Vec2& sample) const {
+        return material->sample(outgoing_direction, *this, sample);
+    };
 };
 
 struct Sphere : public Shape {
-    Sphere(const Vec3& position, double radius, const Vec3& colour) 
-        : m_position(position), m_radius(radius), m_colour(colour) {};
+    Sphere(const Vec3& position, double radius, const Material& material) 
+        : m_position(position), m_radius(radius), m_material(material) {};
 
     Aabb get_bounding_box() const;
     bool intersect(const Ray& r, ShapeIntersection& intersection) const;
-    Vec3 get_colour() const;
+    const Material& get_material() const;
 
     Vec3 m_position;
     double m_radius;
-    Vec3 m_colour;
+    const Material& m_material;
 };
 
 

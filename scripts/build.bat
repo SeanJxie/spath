@@ -13,6 +13,7 @@ g++ ^
 .\src\integrator.cc ^
 .\src\basis.cc ^
 .\src\bsdf.cc ^
+.\src\material.cc ^
 .\src\stb_image_write.cc ^
 -o abc.exe ^
 -std=c++17

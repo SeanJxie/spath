@@ -1,4 +1,6 @@
 #include "bsdf.hh"
+#include "shape.hh"
+
 
 Bsdf_sample Lambertian_bsdf::sample(const Vec3& outgoing_direction, const ShapeIntersection& intersection, const Vec2& sample
 ) const {

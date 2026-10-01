@@ -27,15 +27,14 @@ bool Sphere::intersect(const Ray& ray, ShapeIntersection& intersection) const {
         }
     }
 
-    intersection.ray = ray;
     intersection.t = root;
     intersection.position = ray.at(root);
-    intersection.shape = this;
+    intersection.material = &m_material;
     intersection.normal = (intersection.position - m_position) * (1.0 / m_radius);
 
     return true;
 }
 
-Vec3 Sphere::get_colour() const {
-    return m_colour;
+const Material& Sphere::get_material() const {
+    return m_material;
 }

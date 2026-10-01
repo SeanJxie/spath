@@ -2,7 +2,7 @@
 
 Vec3 Path_integrator::incoming_radiance(const Ray& ray, const Scene& scene, Sampler& sampler, int depth) const {
 
-    if (depth > m_max_bounces) {
+    if (depth >= m_max_bounces) {
         return Vec3{0.0, 0.0, 0.0};
     }
 
@@ -20,12 +20,14 @@ Vec3 Path_integrator::incoming_radiance(const Ray& ray, const Scene& scene, Samp
 
     // Hit object
     // FOR TESTING, TMP. Should place this within material, within shape, and within ShapeIntersection
-    Lambertian_bsdf tmp(Vec3{0.8, 0.5, 0.4}); 
+    //Lambertian_bsdf tmp(Vec3{0.8, 0.5, 0.4}); 
 
     // WE SHALL ASSUME bsdf.sample() takes GLOBAL and outputs GLOBAL, all the local stuff happens inside the bsdf
     // We multiply ray.direction * -1.0 since bsdf.sample would expect an outgoing radiance direction, 
     // not incoming ray direction
-    Bsdf_sample sample = tmp.sample(ray.direction * -1.0, intersection, sampler.get_2d());
+    //Bsdf_sample sample = tmp.sample(ray.direction * -1.0, intersection, sampler.get_2d());
+
+    Bsdf_sample sample = intersection.sample(ray.direction * -1.0, sampler.get_2d());
 
     // Spawn the ray slightly above the surface to avoid intersecting with the surface again
     Ray next_ray{intersection.position + intersection.normal * EPSILON, sample.incoming_direction};
