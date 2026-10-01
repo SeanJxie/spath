@@ -23,17 +23,19 @@ Vec3 Path_integrator::incoming_radiance(const Ray& ray, const Scene& scene, Samp
     Ray next_ray{intersection.position + intersection.normal * EPSILON, sample.incoming_direction};
 
     // Evaluate the rendering equation!
+
+    // L_i
     Vec3 next_incoming_radiance = incoming_radiance(next_ray, scene, sampler, depth + 1);
 
+    // |n * w_i|
     double cosine_theta = std::max(0.0, intersection.normal.dot(sample.incoming_direction));
 
     // The L_e term before the integral
     Vec3 emitted_radiance = intersection.material->emmited_radiance(ray.direction * -1.0);
 
-    // The integral
+    // The integral           f_r(x, w_i, w_o)    L_i(x, w_i)              |n * w_i| / p(w_i)
     Vec3 scattered_radiance = sample.bsdf_value * next_incoming_radiance * (cosine_theta / sample.incoming_direction_pdf);
 
-    // L_o
     return emitted_radiance + scattered_radiance;
 }
 
