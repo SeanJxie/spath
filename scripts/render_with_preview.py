@@ -43,11 +43,16 @@ try:
                     cv2.imshow("Render Preview", image_bgr)
                     wrote_preview = True
 
-        key = cv2.waitKey(1) & 0xFF
-        if key == ord("q"):
+        if cv2.waitKey(1) & 0xFF == ord("q") or cv2.getWindowProperty("Render Preview", cv2.WND_PROP_VISIBLE) < 1:
             break
-
+        
     cv2.destroyAllWindows()
+
+    render_process.send_signal(signal.CTRL_BREAK_EVENT) # Windows specific
+    render_process.wait()
+
+    if wrote_preview:
+        cv2.imwrite(output_filename, image_bgr)
 
 except KeyboardInterrupt:
     render_process.send_signal(signal.CTRL_BREAK_EVENT) # Windows specific

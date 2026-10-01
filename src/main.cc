@@ -201,9 +201,13 @@ void parse_scene_and_render(const char* scene_filename) {
             scene_file >> use_bvh;
         } else if (keyword == "SPHERE") {
             Vec3 position;
+            Vec3 colour;
+            Vec3 emission;
             double radius;
             scene_file >> position.x >> position.y >> position.z >> radius;
-            materials.push_back(std::make_unique<Diffuse_material>(Vec3{sampler.get_1d(), sampler.get_1d(), sampler.get_1d()}));
+            scene_file >> colour.x >> colour.y >> colour.z;
+            scene_file >> emission.x >> emission.y >> emission.z;
+            materials.push_back(std::make_unique<Diffuse_material>(colour, emission));
             scene.add_shape(std::make_unique<Sphere>(position, radius, *materials.back()));
         } else if (keyword == "OUTPUT_FILE") {
             scene_file >> output_filename;
