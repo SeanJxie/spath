@@ -22,7 +22,14 @@ struct ShapeIntersection {
     double t = INTERSECT_MAX_T;
     Vec3 position;
     Vec3 normal;
+    bool normal_facing_out;
     const Material* material;
+
+    void set_normal_orientation(const Vec3& ray_direction, const Vec3& normal) {
+        // Just check if the dot product of the ray is positive, which means the angle
+        // between the two vectors is acute
+        normal_facing_out = normal.dot(ray_direction) > 0;
+    }
 
     // Uses the info it alread has to generate a bsdf sample
     Bsdf_sample sample(const Vec3& outgoing_direction, const Vec2& sample) const {
@@ -32,7 +39,7 @@ struct ShapeIntersection {
 
 struct Sphere : public Shape {
     Sphere(const Vec3& position, double radius, const Material& material) 
-        : m_position(position), m_radius(radius), m_material(material) {};
+        : m_position(position), m_radius(radius), m_material(&material) {};
 
     Aabb get_bounding_box() const;
     bool intersect(const Ray& r, ShapeIntersection& intersection) const;
@@ -40,7 +47,7 @@ struct Sphere : public Shape {
 
     Vec3 m_position;
     double m_radius;
-    const Material& m_material;
+    const Material* m_material;
 };
 
 

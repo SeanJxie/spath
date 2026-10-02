@@ -29,12 +29,12 @@ bool Sphere::intersect(const Ray& ray, ShapeIntersection& intersection) const {
 
     intersection.t = root;
     intersection.position = ray.at(root);
-    intersection.material = &m_material;
+    intersection.material = m_material;
     intersection.normal = (intersection.position - m_position) * (1.0 / m_radius);
 
     return true;
 }
 
 const Material& Sphere::get_material() const {
-    return m_material;
+    return *m_material;
 }

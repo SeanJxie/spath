@@ -17,20 +17,20 @@ struct Renderer_settings {
 
 struct Renderer {
     Renderer(const Scene& scene, Camera& camera, const Renderer_settings& settings) 
-        : m_scene(scene),
-          m_camera(camera), 
-          m_settings(settings),
+        : m_scene(&scene),
+          m_camera(&camera), 
+          m_settings(&settings),
           m_image_buffer(Image(camera.m_width, camera.m_height)) 
     {};
 
     void render_slow(const char* filename, bool write_preview);
 
-    const Scene& m_scene;
-    const Camera& m_camera;
+    const Scene* m_scene;
+    const Camera* m_camera;
 
     Image m_image_buffer;
 
-    const Renderer_settings& m_settings;
+    const Renderer_settings* m_settings;
 };
 
 

@@ -7,12 +7,14 @@ import cv2
 PREVIEW_FILENAME = "preview.raw"
 
 def end():
-    os.remove(PREVIEW_FILENAME)
     cv2.destroyAllWindows()
+    os.remove(PREVIEW_FILENAME)
     render_process.send_signal(signal.CTRL_BREAK_EVENT) # Windows specific
     render_process.wait()
     if wrote_preview:
         cv2.imwrite(output_filename, image_bgr)
+
+    print("Ended preview. Rendering terminated. Preview saved.")
 
 try:
     abc_input_file = sys.argv[1]
