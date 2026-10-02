@@ -4,6 +4,16 @@ import signal
 import numpy as np
 import cv2
 
+PREVIEW_FILENAME = "preview.raw"
+
+def end():
+    os.remove(PREVIEW_FILENAME)
+    cv2.destroyAllWindows()
+    render_process.send_signal(signal.CTRL_BREAK_EVENT) # Windows specific
+    render_process.wait()
+    if wrote_preview:
+        cv2.imwrite(output_filename, image_bgr)
+
 try:
     abc_input_file = sys.argv[1]
     image_width = 0
@@ -20,20 +30,24 @@ try:
                 elif keyword == "OUTPUT_FILE":
                     output_filename = tokens[1]
 
-    filename = "preview.raw"
+    
     last_modified = 0
     wrote_preview = False
 
     cv2.namedWindow("Render Preview")
-    render_process = subprocess.Popen([".\\abc.exe", abc_input_file])
+
+    # creates a separate process group for abc.exe so the signal.CTRL_BREAK_EVENT signal targets only that process
+    render_process = subprocess.Popen([".\\abc.exe", abc_input_file],
+        creationflags=subprocess.CREATE_NEW_PROCESS_GROUP
+    )
 
     while 1:
-        if os.path.exists(filename):
-            modified = os.stat(filename).st_mtime_ns
+        if os.path.exists(PREVIEW_FILENAME):
+            modified = os.stat(PREVIEW_FILENAME).st_mtime_ns
 
             if modified != last_modified:
                 last_modified = modified
-                data = np.fromfile(filename, dtype=np.float64)
+                data = np.fromfile(PREVIEW_FILENAME, dtype=np.float64)
 
                 if data.size == image_height * image_width * 3:
                     image = data.reshape(image_height, image_width, 3)
@@ -45,18 +59,7 @@ try:
 
         if cv2.waitKey(1) & 0xFF == ord("q") or cv2.getWindowProperty("Render Preview", cv2.WND_PROP_VISIBLE) < 1:
             break
-        
-    cv2.destroyAllWindows()
-
-    render_process.send_signal(signal.CTRL_BREAK_EVENT) # Windows specific
-    render_process.wait()
-
-    if wrote_preview:
-        cv2.imwrite(output_filename, image_bgr)
+    end()
 
 except KeyboardInterrupt:
-    render_process.send_signal(signal.CTRL_BREAK_EVENT) # Windows specific
-    render_process.wait()
-
-    if wrote_preview:
-        cv2.imwrite(output_filename, image_bgr)
+    end()
