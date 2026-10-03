@@ -14,7 +14,7 @@ def end():
     if wrote_preview:
         cv2.imwrite(output_filename, image_bgr)
 
-    print("Ended preview. Rendering terminated. Preview saved.")
+    print("\nEnded preview. Render stopped (if incomplete). Preview saved.")
 
 try:
     abc_input_file = sys.argv[1]
@@ -36,12 +36,12 @@ try:
     last_modified = 0
     wrote_preview = False
 
-    cv2.namedWindow("Render Preview")
-
     # creates a separate process group for abc.exe so the signal.CTRL_BREAK_EVENT signal targets only that process
     render_process = subprocess.Popen([".\\abc.exe", abc_input_file],
         creationflags=subprocess.CREATE_NEW_PROCESS_GROUP
     )
+
+    cv2.namedWindow("Render Preview") # create and open empty window
 
     while 1:
         if os.path.exists(PREVIEW_FILENAME):

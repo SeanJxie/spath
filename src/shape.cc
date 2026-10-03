@@ -38,3 +38,42 @@ bool Sphere::intersect(const Ray& ray, ShapeIntersection& intersection) const {
 const Material& Sphere::get_material() const {
     return *m_material;
 }
+
+Aabb Triangle::get_bounding_box() const {
+    Vec3 min = Vec3{
+        std::min({m_vertex_1.x, m_vertex_2.x, m_vertex_3.x}),
+        std::min({m_vertex_1.y, m_vertex_2.y, m_vertex_3.y}),
+        std::min({m_vertex_1.z, m_vertex_2.z, m_vertex_3.z})
+    };
+    
+    Vec3 max = Vec3{
+        std::max({m_vertex_1.x, m_vertex_2.x, m_vertex_3.x}),
+        std::max({m_vertex_1.y, m_vertex_2.y, m_vertex_3.y}),
+        std::max({m_vertex_1.z, m_vertex_2.z, m_vertex_3.z})
+    };
+
+    // If the triangle's (near) coplanar with x, y, or z planes,
+    // the bounding box could be very thin, which 
+    // isn't too comfy to work with numerically, so we thicken it up a bit
+    //
+    // Should probably have this as an Aabb method like thicken() or something
+
+    Vec3 spans = max - min;
+
+    if (std::abs(spans.x) < EPSILON) {
+        min.x -= 0.05;
+        max.x += 0.05;
+    }
+
+    if (std::abs(spans.y) < EPSILON) {
+        min.y -= 0.05;
+        max.y += 0.05;
+    }
+
+    if (std::abs(spans.z) < EPSILON) {
+        min.z -= 0.05;
+        max.z += 0.05;
+    }
+
+    return Aabb{min, max};
+}

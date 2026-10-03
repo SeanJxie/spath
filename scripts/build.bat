@@ -16,4 +16,5 @@ g++ ^
 .\src\material.cc ^
 .\src\stb_image_write.cc ^
 -o abc.exe ^
+-O3 ^
 -std=c++17

@@ -4,6 +4,7 @@
 #include <memory>
 #include <vector>
 #include <iostream>
+#include <fstream>
 
 #include "shape.hh"
 
@@ -36,6 +37,8 @@ struct Bvh {
     int build_node(int range_start, int range_size, int depth);
 
     bool intersect(const Ray& ray, ShapeIntersection& intersection, int root_index) const;
+
+    void save_to_disk(const char* filename) const;
 
     std::vector<const Shape*> m_shape_lookup;
 

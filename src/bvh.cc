@@ -139,3 +139,18 @@ bool Bvh::intersect(const Ray& ray, ShapeIntersection& intersection, int root_in
 
     return hit_left || hit_right;
 }
+
+void Bvh::save_to_disk(const char* filename) const {
+    std::ofstream output(filename);
+    for (const bvh_node& node : m_node_lookup) {
+        // Should probably have << operator override for Aabb
+        output << node.bounding_box.min 
+               << " " 
+               << node.bounding_box.max 
+               << " "
+               << node.depth
+               << std::endl;
+    }
+
+    output.close();
+}

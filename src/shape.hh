@@ -1,6 +1,8 @@
 #ifndef SHAPE_HH
 #define SHAPE_HH
 
+#include <algorithm>
+
 #include "vector.hh"
 #include "ray.hh"
 #include "aabb.hh"
@@ -50,5 +52,14 @@ struct Sphere : public Shape {
     const Material* m_material;
 };
 
+struct Triangle : public Shape {
+    Triangle(const Vec3& vertex_1, const Vec3& vertex_2, const Vec3& vertex_3, const Material& material) 
+        : m_vertex_1(vertex_1), m_vertex_2(vertex_2), m_vertex_3(vertex_3), m_material(&material) {};
+
+    Aabb get_bounding_box() const;
+
+    Vec3 m_vertex_1, m_vertex_2, m_vertex_3; // stored CCW, since that seems to be the standard
+    const Material* m_material;
+};
 
 #endif /* SHAPE_HH */
