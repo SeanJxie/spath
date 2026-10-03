@@ -12,6 +12,8 @@ void Renderer::render_slow(const char* filename, bool write_preview) {
     Ray ray;
     Vec3 output_radiance; // Radiance will be compressed into 3 channels R, G, B
 
+    auto start_time = std::chrono::high_resolution_clock::now();
+
     for (int sample = 0; sample < samples_per_pixel; ++sample) {
         std::cout << "\r[RENDER] Rendering sample " << sample + 1 << " of " << samples_per_pixel << std::flush;
 
@@ -30,5 +32,8 @@ void Renderer::render_slow(const char* filename, bool write_preview) {
         }
     }
 
-    std::cout << std::endl << "[RENDER] Render complete!" << std::endl;
+    auto end_time = std::chrono::high_resolution_clock::now();
+    std::chrono::duration<double> elapsed_time = end_time - start_time; // seconds
+
+    std::cout << std::endl << "[RENDER] Render finished in " << elapsed_time.count() << " seconds." << std::endl;
 }

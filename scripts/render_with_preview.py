@@ -14,7 +14,7 @@ def end():
     if wrote_preview:
         cv2.imwrite(output_filename, image_bgr)
 
-    print("\nEnded preview. Render stopped (if incomplete). Preview saved.")
+    print("\nEnded preview. Render stopped (if incomplete). Preview saved.\n")
 
 try:
     abc_input_file = sys.argv[1]

@@ -11,7 +11,7 @@
 
 void parse_scene_and_render(const char* scene_filename) {
 
-    std::cout << "[PARSE SCENE] " << scene_filename << std::endl;
+    std::cout << std::endl <<"[PARSE SCENE] " << scene_filename << std::endl;
 
     // Store settings
     int image_width, image_height;

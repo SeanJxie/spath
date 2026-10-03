@@ -2,6 +2,7 @@
 #define RENDERER_HH
 
 #include <memory>
+#include <chrono>
 
 #include "image.hh"
 #include "camera.hh"
