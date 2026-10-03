@@ -29,14 +29,18 @@ bool Sphere::intersect(const Ray& ray, ShapeIntersection& intersection) const {
 
     intersection.t = root;
     intersection.position = ray.at(root);
-    intersection.material = m_material;
+    intersection.material = m_material.get();
     intersection.normal = (intersection.position - m_position) * (1.0 / m_radius);
 
     return true;
 }
 
-const Material& Sphere::get_material() const {
-    return *m_material;
+void Sphere::set_material(std::unique_ptr<Material> material) {
+    m_material = std::move(material);
+}
+
+const Material* Sphere::get_material() const {
+    return m_material.get();
 }
 
 Aabb Triangle::get_bounding_box() const {
@@ -76,4 +80,16 @@ Aabb Triangle::get_bounding_box() const {
     }
 
     return Aabb{min, max};
+}
+
+bool Triangle::intersect(const Ray& ray, ShapeIntersection& intersection) const {
+    
+}
+
+void Triangle::set_material(std::unique_ptr<Material> material) {
+    m_material = std::move(material);
+}
+
+const Material* Triangle::get_material() const {
+    return m_material.get();
 }

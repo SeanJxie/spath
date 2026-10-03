@@ -13,7 +13,7 @@ void Renderer::render_slow(const char* filename, bool write_preview) {
     Vec3 output_radiance; // Radiance will be compressed into 3 channels R, G, B
 
     for (int sample = 0; sample < samples_per_pixel; ++sample) {
-        std::cout << "\r[RENDERER] Rendering sample " << sample + 1 << " of " << samples_per_pixel << std::flush;
+        std::cout << "\r[RENDER] Rendering sample " << sample + 1 << " of " << samples_per_pixel << std::flush;
 
         for (int i = 0; i < height; ++i) {
             for (int j = 0; j < width; ++j) {

@@ -11,6 +11,8 @@
 
 void parse_scene_and_render(const char* scene_filename) {
 
+    std::cout << "[PARSE SCENE] " << scene_filename << std::endl;
+
     // Store settings
     int image_width, image_height;
 
@@ -56,8 +58,25 @@ void parse_scene_and_render(const char* scene_filename) {
             scene_file >> position.x >> position.y >> position.z >> radius;
             scene_file >> colour.x >> colour.y >> colour.z;
             scene_file >> emission.x >> emission.y >> emission.z;
-            materials.push_back(std::make_unique<Diffuse_material>(colour, emission));
-            scene.add_shape(std::make_unique<Sphere>(position, radius, *materials.back()));
+            auto sphere = std::make_unique<Sphere>(position, radius);
+            auto material = std::make_unique<Diffuse_material>(colour, emission);
+            sphere->set_material(std::move(material));
+            scene.add_shape(std::move(sphere));
+        } else if (keyword == "TRIANGLE") {
+            Vec3 vertex_1, vertex_2, vertex_3;
+            Vec3 colour;
+            Vec3 emission;
+
+            scene_file >> vertex_1.x >> vertex_1.y >> vertex_1.z;
+            scene_file >> vertex_2.x >> vertex_2.y >> vertex_2.z;
+            scene_file >> vertex_3.x >> vertex_3.y >> vertex_3.z;
+            scene_file >> colour.x >> colour.y >> colour.z;
+            scene_file >> emission.x >> emission.y >> emission.z;
+
+            auto triangle = std::make_unique<Triangle>(vertex_1, vertex_2, vertex_3);
+            auto material = std::make_unique<Diffuse_material>(colour, emission);
+            triangle->set_material(std::move(material));
+            scene.add_shape(std::move(triangle));
         } else if (keyword == "OUTPUT_FILE") {
             scene_file >> output_filename;
         } else {
@@ -65,8 +84,16 @@ void parse_scene_and_render(const char* scene_filename) {
         }
     }
 
+    std::cout << "[PARSE SCENE] Info" << std::endl
+              << "\tImage Dimensions:     " << image_width << "x" << image_height << std::endl
+              << "\tSamples per pixel:    " << renderer_settings.samples_per_pixel << std::endl
+              << "\tMaximum Ray Bounces:  " << renderer_settings.max_bounces << std::endl
+              << "\tUse BVH acceleration: " << use_bvh << std::endl
+              << "\tNumber of shapes:     " << scene.m_shapes.size() << std::endl;
+
     scene.m_use_acceleration_structure = use_bvh;
     if (use_bvh) {
+        std::cout << "[PARSE SCENE] Building BVH" << std::endl;
         scene.build();
     }
 
