@@ -28,7 +28,7 @@ struct ShapeIntersection {
     bool normal_facing_out;
     const Material* material; // just access-only. Integrator should not modify a material
 
-    void set_normal_orientation(const Vec3& ray_direction, const Vec3& normal) {
+    void set_normal_orientation(const Vec3& ray_direction) {
         // Just check if the dot product of the ray is positive, which means the angle
         // between the two vectors is acute
         normal_facing_out = normal.dot(ray_direction) > 0;

@@ -83,7 +83,61 @@ Aabb Triangle::get_bounding_box() const {
 }
 
 bool Triangle::intersect(const Ray& ray, ShapeIntersection& intersection) const {
-    
+    // Implement Moller-Trumbore
+
+    Vec3 edge_1 = m_vertex_2 - m_vertex_1;
+    Vec3 edge_2 = m_vertex_3 - m_vertex_1;
+
+    // If ray hits from "behind" the front face of the triangle, register as a no-hit
+    // essentially this is backface culling
+    Vec3 normal = ray.direction.cross(edge_2); // assumes CCW
+    if (normal.dot(ray.direction) > 0) {
+        return false;
+    }
+
+    Vec3 direction_cross_edge_2 = ray.direction.cross(edge_2);
+    double determinant = edge_1.dot(direction_cross_edge_2);
+
+    // If ray is parallel or near-parallel to triangle, register as no-hit
+    if (std::abs(determinant) < EPSILON) {
+        return false;
+    }
+
+    // Barycentric coordinates needs to satisfy u, v > 0 and u + v <= 1
+    // for the parametrization to "stay" on or with the triangle boundaries
+    // Now we compute u, v and check those conditions. Instead of zero, we 
+    // use EPSILON to account for any minor numerical error
+
+    double inv_determinant = 1.0 / determinant;
+    Vec3 vertex_1_to_origin = ray.origin - m_vertex_1;
+    double u = inv_determinant * vertex_1_to_origin.dot(direction_cross_edge_2);
+
+    if (u < -EPSILON || u - 1.0 > EPSILON) { 
+        return false;
+    }
+
+    Vec3 vertex_1_to_origin_cross_edge_1 = vertex_1_to_origin.cross(edge_1);
+    double v = inv_determinant * ray.direction.dot(vertex_1_to_origin_cross_edge_1);
+
+    if (v < -EPSILON || u + v - 1.0 > EPSILON) {
+        return false;
+    }
+
+    // If we've reached here, we have that the ray LINE intersects the triangle
+    // Now we compute the ray parameter t, to check for out of bounds
+    double t = inv_determinant * edge_2.dot(vertex_1_to_origin_cross_edge_1);
+
+    if (t > INTERSECT_MIN_T && t < INTERSECT_MAX_T) {
+        intersection.t = t;
+        intersection.position = ray.at(t);
+        intersection.normal = normal.normalized();
+        intersection.set_normal_orientation(ray.direction);
+        intersection.material = m_material.get();
+
+        return true;
+    }
+
+    return false; // intersection occurs out of bounds
 }
 
 void Triangle::set_material(std::unique_ptr<Material> material) {

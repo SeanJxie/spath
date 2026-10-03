@@ -30,5 +30,5 @@ void Renderer::render_slow(const char* filename, bool write_preview) {
         }
     }
 
-    //m_image_buffer.save_image_png(filename);
+    std::cout << std::endl << "[RENDER] Render complete!" << std::endl;
 }
