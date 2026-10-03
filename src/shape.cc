@@ -90,7 +90,7 @@ bool Triangle::intersect(const Ray& ray, ShapeIntersection& intersection) const 
 
     // If ray hits from "behind" the front face of the triangle, register as a no-hit
     // essentially this is backface culling
-    Vec3 normal = ray.direction.cross(edge_2); // assumes CCW
+    Vec3 normal = edge_1.cross(edge_2); // assumes CCW
     if (normal.dot(ray.direction) > 0) {
         return false;
     }
