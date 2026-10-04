@@ -59,7 +59,7 @@ struct Vec3 {
         return sqrt(x * x + y * y + z * z);
     }
 
-    double length_sqaured() const {
+    double length_squared() const {
         return x * x + y * y + z * z;
     }
 

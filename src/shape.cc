@@ -1,16 +1,16 @@
 #include "shape.hh"
 
-Aabb Sphere::get_bounding_box() const {
-    Vec3 corner = Vec3{m_radius, m_radius, m_radius};
-    return Aabb{m_position - corner, m_position + corner};
+Aabb Sphere::get_local_bounding_box() const {
+    Vec3 corner = Vec3{1.0, 1.0, 1.0};
+    return Aabb{corner * -1.0, corner};
 }
 
-bool Sphere::intersect(const Ray& ray, ShapeIntersection& intersection) const {
-    Vec3 offset = ray.origin - m_position;
-    double a = ray.direction.length_sqaured();
-    double b_half = offset.dot(ray.direction);
-    double c = offset.length_sqaured() - m_radius * m_radius;
-    double d = b_half * b_half - a * c;
+bool Sphere::local_intersect(const Ray& ray, ShapeIntersection& intersection) const {
+    // We're in local space here with sphere x^2+y^2+z^2=1
+    double a = ray.direction.length_squared();
+    double b = 2.0 * ray.origin.dot(ray.direction);
+    double c = ray.origin.length_squared() - 1.0;
+    double d = b * b - 4.0 * a * c;
 
     if (d < 0.0) {
         return false;
@@ -18,10 +18,10 @@ bool Sphere::intersect(const Ray& ray, ShapeIntersection& intersection) const {
 
     double sqrt_d = std::sqrt(d);
     double a_inv = 1.0 / a;
-    double root = (-b_half - sqrt_d) * a_inv;
+    double root = 0.5 * (-b - sqrt_d) * a_inv;
 
     if (root < INTERSECT_MIN_T || INTERSECT_MAX_T < root) {
-        root = (-b_half + sqrt_d) * a_inv;
+        root = 0.5 * (-b + sqrt_d) * a_inv;
         if (root < INTERSECT_MIN_T || INTERSECT_MAX_T < root) {
             return false;
         }
@@ -30,120 +30,71 @@ bool Sphere::intersect(const Ray& ray, ShapeIntersection& intersection) const {
     intersection.t = root;
     intersection.position = ray.at(root);
     intersection.material = m_material.get();
-    intersection.normal = (intersection.position - m_position) * (1.0 / m_radius);
+    intersection.normal = intersection.position;
 
     return true;
 }
 
-void Sphere::set_material(std::unique_ptr<Material> material) {
-    m_material = std::move(material);
-}
-
-const Material* Sphere::get_material() const {
-    return m_material.get();
-}
-
-Aabb Triangle::get_bounding_box() const {
-    Vec3 min = Vec3{
-        std::min({m_vertex_1.x, m_vertex_2.x, m_vertex_3.x}),
-        std::min({m_vertex_1.y, m_vertex_2.y, m_vertex_3.y}),
-        std::min({m_vertex_1.z, m_vertex_2.z, m_vertex_3.z})
-    };
-    
-    Vec3 max = Vec3{
-        std::max({m_vertex_1.x, m_vertex_2.x, m_vertex_3.x}),
-        std::max({m_vertex_1.y, m_vertex_2.y, m_vertex_3.y}),
-        std::max({m_vertex_1.z, m_vertex_2.z, m_vertex_3.z})
-    };
-
-    // If the triangle's (near) coplanar with x, y, or z planes,
-    // the bounding box could be very thin, which 
-    // isn't too comfy to work with numerically, so we thicken it up a bit
-    //
-    // Should probably have this as an Aabb method like thicken() or something
-
-    Vec3 spans = max - min;
-
-    if (std::abs(spans.x) < EPSILON) {
-        min.x -= 0.05;
-        max.x += 0.05;
-    }
-
-    if (std::abs(spans.y) < EPSILON) {
-        min.y -= 0.05;
-        max.y += 0.05;
-    }
-
-    if (std::abs(spans.z) < EPSILON) {
-        min.z -= 0.05;
-        max.z += 0.05;
-    }
+Aabb Triangle::get_local_bounding_box() const {
+    Vec3 min = Vec3{0.0, 0.0, -EPSILON}; // Give some thickness to the z-axis
+    Vec3 max = Vec3{1.0, 1.0, EPSILON};
 
     return Aabb{min, max};
 }
 
-bool Triangle::intersect(const Ray& ray, ShapeIntersection& intersection) const {
-    // Implement Moller-Trumbore
+bool Triangle::local_intersect(const Ray& ray, ShapeIntersection& intersection) const {
+    // In general for vertices A, B, C, a point P on the triangle has Barycentric form 
+    //     P = (A(1-u-v) + Bu + Cv)
+    // But we're in local coordinates (CCW) with A=(0,0,0), B=(0,1,0), C=(1,0,0), so
+    // it collapses nicely to 
+    //     P = (0,1,0)u + (1,0,0)v = (v,u,0).
+    //
+    // Since conditions to stay in the triangle are u,v > 0 with u + v <= 1, all we need to do 
+    // is check where the ray hits the z-plane, and check those conditions.
+    //
+    // Then, r(t)=O + Dt=(v,u,0) is our system. Explicitly,
+    //
+    //     O.x + D.x * t = v   (1)
+    //     O.y + D.y * t = u   (2)
+    //     O.z + D.z * t = 0   (3)
+    //
+    // From (3), we get t = - O.z / D.z. Then (1) and (2) are immediately solved.
 
-    Vec3 edge_1 = m_vertex_2 - m_vertex_1;
-    Vec3 edge_2 = m_vertex_3 - m_vertex_1;
-
-    // If ray hits from "behind" the front face of the triangle, register as a no-hit
-    // essentially this is backface culling
-    Vec3 normal = edge_1.cross(edge_2); // assumes CCW
-    if (normal.dot(ray.direction) > 0) {
+    // Parallel rays travelling in the z-plane
+    if (std::abs(ray.direction.z) < EPSILON) {
         return false;
     }
 
-    Vec3 direction_cross_edge_2 = ray.direction.cross(edge_2);
-    double determinant = edge_1.dot(direction_cross_edge_2);
+    double t = -ray.origin.z / ray.direction.z;
 
-    // If ray is parallel or near-parallel to triangle, register as no-hit
-    if (std::abs(determinant) < EPSILON) {
+    // Outisde of range, don't need to proceed
+    if (t <= INTERSECT_MIN_T || t >= INTERSECT_MAX_T) {
         return false;
     }
 
-    // Barycentric coordinates needs to satisfy u, v > 0 and u + v <= 1
-    // for the parametrization to "stay" on or with the triangle boundaries
-    // Now we compute u, v and check those conditions. Instead of zero, we 
-    // use EPSILON to account for any minor numerical error
+    double u = ray.origin.y + ray.direction.y * t;
+    double v = ray.origin.x + ray.direction.x * t;
+    Vec3 normal = Vec3{0.0, 0.0, -1.0};
 
-    double inv_determinant = 1.0 / determinant;
-    Vec3 vertex_1_to_origin = ray.origin - m_vertex_1;
-    double u = inv_determinant * vertex_1_to_origin.dot(direction_cross_edge_2);
+    // Backface cull
+    if (normal.dot(ray.direction) > 0.0) {
+        return false;
+    }
+
+    // Check u, v conditions
 
     if (u < -EPSILON || u - 1.0 > EPSILON) { 
         return false;
     }
 
-    Vec3 vertex_1_to_origin_cross_edge_1 = vertex_1_to_origin.cross(edge_1);
-    double v = inv_determinant * ray.direction.dot(vertex_1_to_origin_cross_edge_1);
-
     if (v < -EPSILON || u + v - 1.0 > EPSILON) {
         return false;
     }
 
-    // If we've reached here, we have that the ray LINE intersects the triangle
-    // Now we compute the ray parameter t, to check for out of bounds
-    double t = inv_determinant * edge_2.dot(vertex_1_to_origin_cross_edge_1);
+    intersection.t = t;
+    intersection.position = ray.at(t);
+    intersection.normal = normal;
+    intersection.material = m_material.get();
 
-    if (t > INTERSECT_MIN_T && t < INTERSECT_MAX_T) {
-        intersection.t = t;
-        intersection.position = ray.at(t);
-        intersection.normal = normal.normalized();
-        intersection.set_normal_orientation(ray.direction);
-        intersection.material = m_material.get();
-
-        return true;
-    }
-
-    return false; // intersection occurs out of bounds
-}
-
-void Triangle::set_material(std::unique_ptr<Material> material) {
-    m_material = std::move(material);
-}
-
-const Material* Triangle::get_material() const {
-    return m_material.get();
+    return true;
 }

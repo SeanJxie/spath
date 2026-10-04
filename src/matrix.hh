@@ -49,6 +49,36 @@ struct Mat3 {
             x31 * o.x13 + x32 * o.x23 + x33 * o.x33, // 33
         };
     }
+
+    Mat3 transpose() const {
+        return Mat3{
+            x11, x21, x31,
+            x12, x22, x32,
+            x13, x23, x33
+        };
+    }
+
+    Mat3 inverse() const {
+        double det = x11 * (x22 * x33 - x23 * x32) -
+                     x12 * (x21 * x33 - x23 * x31) +
+                     x13 * (x21 * x32 - x22 * x31);
+
+        double inv_det = 1.0 / det;
+
+        return Mat3{
+            (x22 * x33 - x23 * x32) * inv_det,
+            (x13 * x32 - x12 * x33) * inv_det,
+            (x12 * x23 - x13 * x22) * inv_det,
+
+            (x23 * x31 - x21 * x33) * inv_det,
+            (x11 * x33 - x13 * x31) * inv_det,
+            (x13 * x21 - x11 * x23) * inv_det,
+
+            (x21 * x32 - x22 * x31) * inv_det,
+            (x12 * x31 - x11 * x32) * inv_det,
+            (x11 * x22 - x12 * x21) * inv_det
+        };
+    };
 };
 
 std::ostream& operator<<(std::ostream& stream, const Mat3& m);

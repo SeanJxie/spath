@@ -15,6 +15,7 @@ g++ ^
 .\src\bsdf.cc ^
 .\src\material.cc ^
 .\src\matrix.cc ^
+.\src\transform.cc ^
 .\src\stb_image_write.cc ^
 -o abc.exe ^
 -O3 ^

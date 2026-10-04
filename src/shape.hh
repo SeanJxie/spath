@@ -7,25 +7,16 @@
 #include "ray.hh"
 #include "aabb.hh"
 #include "material.hh"
+#include "transform.hh"
 
 const double INTERSECT_MIN_T = EPSILON;
 const double INTERSECT_MAX_T = 1e4;
-
-struct ShapeIntersection;
-
-struct Shape {
-    virtual Aabb get_bounding_box() const = 0;
-    virtual bool intersect(const Ray& r, ShapeIntersection& intersection) const = 0;
-    virtual void set_material(std::unique_ptr<Material> material) = 0;
-    virtual const Material* get_material() const = 0;
-    virtual ~Shape() = default;
-};
 
 struct ShapeIntersection {
     double t = INTERSECT_MAX_T;
     Vec3 position;
     Vec3 normal;
-    bool normal_facing_out;
+    bool normal_facing_out = true;
     const Material* material; // just access-only. Integrator should not modify a material
 
     void set_normal_orientation(const Vec3& ray_direction) {
@@ -40,31 +31,117 @@ struct ShapeIntersection {
     };
 };
 
-struct Sphere : public Shape {
-    Sphere(const Vec3& position, double radius) 
-        : m_position(position), m_radius(radius) {};
+struct Shape {
+    virtual ~Shape() = default;
 
-    Aabb get_bounding_box() const;
-    bool intersect(const Ray& r, ShapeIntersection& intersection) const;
-    void set_material(std::unique_ptr<Material> material);
-    const Material* get_material() const;
+    Aabb get_bounding_box() const {
+        // This is interesting. After world space transformation,
+        // the shape could be rotated all sorts of ways, so its
+        // min and max points are not so predictable. We need to
+        // recompute them
 
-    Vec3 m_position;
-    double m_radius;
+        Aabb local_box = get_local_bounding_box();
+
+        Vec3 corners[8] = {
+            {local_box.min.x, local_box.min.y, local_box.min.z},
+            {local_box.min.x, local_box.min.y, local_box.max.z},
+            {local_box.min.x, local_box.max.y, local_box.min.z},
+            {local_box.min.x, local_box.max.y, local_box.max.z},
+            {local_box.max.x, local_box.min.y, local_box.min.z},
+            {local_box.max.x, local_box.min.y, local_box.max.z},
+            {local_box.max.x, local_box.max.y, local_box.min.z},
+            {local_box.max.x, local_box.max.y, local_box.max.z}
+        };
+
+        Vec3 p = m_local_to_world(corners[0]);
+        Vec3 world_box_min = p;
+        Vec3 world_box_max = p;
+
+        for (int i = 1; i < 8; ++i) {
+            p = m_local_to_world(corners[i]);
+
+            world_box_min.x = std::min(world_box_min.x, p.x);
+            world_box_min.y = std::min(world_box_min.y, p.y);
+            world_box_min.z = std::min(world_box_min.z, p.z);
+
+            world_box_max.x = std::max(world_box_max.x, p.x);
+            world_box_max.y = std::max(world_box_max.y, p.y);
+            world_box_max.z = std::max(world_box_max.z, p.z);
+        }
+
+        return Aabb{world_box_min, world_box_max};
+    }
+
+    bool intersect(const Ray& ray, ShapeIntersection& intersection) const {
+        // Given local_intersect, all we need to do in general is 
+        // map r to local space, find intersection in clean local space,
+        // then map intersection to world space
+
+        Ray local_ray = m_world_to_local(ray);
+
+        if (!local_intersect(local_ray, intersection)) {
+            return false;
+        }
+
+        intersection.position = m_local_to_world(intersection.position);
+        intersection.normal = (m_world_to_local.linear.transpose() * intersection.normal).normalized();
+
+        return true;
+    }
+
+    void set_material(std::unique_ptr<Material> material) {
+        m_material = std::move(material);
+    }
+
+    const Material* get_material() {
+        return m_material.get();
+    }
+
+    virtual Aabb get_local_bounding_box() const = 0;
+    virtual bool local_intersect(const Ray& r, ShapeIntersection& intersection) const = 0;
+
+    Transform m_world_to_local;
+    Transform m_local_to_world;
     std::unique_ptr<Material> m_material;
 };
 
+struct Sphere : public Shape {
+    Sphere(const Vec3& position, double radius) {
+        // Build our world to local transform to map to
+        // x^2 + y^2 + z^2 = 1
+        
+        // Scale to radius, then shift to position
+        m_local_to_world = translate_transform(position) *
+                           scale_transform(Vec3{radius, radius, radius});
+
+        m_world_to_local = m_local_to_world.inverse();
+    };
+
+    Aabb get_local_bounding_box() const;
+    bool local_intersect(const Ray& r, ShapeIntersection& intersection) const;
+};
+
 struct Triangle : public Shape {
-    Triangle(const Vec3& vertex_1, const Vec3& vertex_2, const Vec3& vertex_3) 
-        : m_vertex_1(vertex_1), m_vertex_2(vertex_2), m_vertex_3(vertex_3) {};
+    Triangle(const Vec3& vertex_1, const Vec3& vertex_2, const Vec3& vertex_3) {
+        Vec3 x_axis = vertex_3 - vertex_1;
+        Vec3 y_axis = vertex_2 - vertex_1;
+        Vec3 z_axis = x_axis.cross(y_axis).normalized();
 
-    Aabb get_bounding_box() const;
-    bool intersect(const Ray& r, ShapeIntersection& intersection) const;
-    void set_material(std::unique_ptr<Material> material);
-    const Material* get_material() const;
+        Vec3 offset = vertex_1;
 
-    Vec3 m_vertex_1, m_vertex_2, m_vertex_3; // stored CCW, since that seems to be the standard
-    std::unique_ptr<Material> m_material;
+        m_local_to_world = Transform{
+            Mat3{
+                x_axis.x, y_axis.x, z_axis.x,
+                x_axis.y, y_axis.y, z_axis.y,
+                x_axis.z, y_axis.z, z_axis.z
+            }, 
+            offset
+        };
+        m_world_to_local = m_local_to_world.inverse();
+    };
+
+    Aabb get_local_bounding_box() const;
+    bool local_intersect(const Ray& r, ShapeIntersection& intersection) const;
 };
 
 #endif /* SHAPE_HH */
