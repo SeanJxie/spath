@@ -6,6 +6,7 @@ void Renderer::render_slow(const char* filename, bool write_preview) {
 
     int samples_per_pixel = m_settings->samples_per_pixel;
 
+    // Tmp: MOVE THESE TO main()
     Path_integrator integrator(m_settings->max_bounces);
     Uniform_sampler sampler(67);
 

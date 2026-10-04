@@ -3,10 +3,8 @@
 #include <fstream>
 #include <chrono>
 
-#include "image.hh"
 #include "camera.hh"
 #include "renderer.hh"
-#include "bvh.hh"
 #include "sample.hh"
 
 void parse_scene_and_render(const char* scene_filename) {
@@ -33,7 +31,7 @@ void parse_scene_and_render(const char* scene_filename) {
 
     std::vector<std::unique_ptr<Material>> materials;
 
-    Uniform_sampler sampler(6767);
+    // Uniform_sampler sampler(6767);
 
     while (scene_file >> keyword) {
         if (keyword == "IMAGE_DIMENSIONS") {
@@ -108,7 +106,6 @@ void parse_scene_and_render(const char* scene_filename) {
 
 
 int main(int argc, char* argv[]) {
-    
     if (argc == 2) {
         parse_scene_and_render(argv[1]);
     }
