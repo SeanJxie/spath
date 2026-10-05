@@ -43,6 +43,10 @@ struct Vec3 {
         return x == o.x && y == o.y && z == o.z;
     }
 
+    bool operator!=(const Vec3& o) const {
+        return x != o.x || y != o.y || z != o.z;
+    }
+
     double dot(const Vec3& o) const {
         return x * o.x + y * o.y + z * o.z;
     }
@@ -76,6 +80,9 @@ struct Vec3 {
     //     return *this - normal * 2.0 * this->dot(normal);
     // }
 };
+
+const Vec3 VEC3_ZERO = Vec3{0.0, 0.0, 0.0};
+const Vec3 VEC3_ONE  = Vec3{1.0, 1.0, 1.0};
 
 std::ostream& operator<<(std::ostream& stream, const Vec2& v);
 std::ostream& operator<<(std::ostream& stream, const Vec3& v);

@@ -13,7 +13,7 @@ Bsdf_sample Lambertian_bsdf::sample(const Vec3& outgoing_direction, const ShapeI
 
     // This is local with normal (0, 0, 1). Before we send it out for use in the integrator,
     // we need to transform it to world space
-    Vec3 local_incoming_direction = map_to_cosine_weighted_hemisphere(sample);
+    Vec3 local_incoming_direction = map_to_cosine_weighted_unit_hemisphere(sample);
 
     out.incoming_direction = local_space.to_world(local_incoming_direction);
 

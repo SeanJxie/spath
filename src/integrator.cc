@@ -16,9 +16,35 @@ Vec3 Path_integrator::incoming_radiance(const Ray& ray, const Scene& scene, Samp
         return Vec3{0.0, 0.0, 0.0};
     }
 
-    // We multiply ray.direction * -1.0 since bsdf.sample would expect an outgoing radiance direction, 
-    Bsdf_sample sample = intersection.sample(ray.direction * -1.0, sampler.get_2d());
+    // Ray has hit, and intersection is populated
 
+    Vec3 next_event_radiance = VEC3_ZERO;
+    if (m_use_next_event_estimation) {
+        // Choose a random light in the scene
+        int sampled_light_index = static_cast<int>(sampler.get_1d() * scene.m_num_lights);
+
+        // Sample a random point on the light, and cast a ray towards it
+        Vec3 target_light_point = scene.m_shapes[scene.m_light_indeces[sampled_light_index]]->sample_surface(sampler.get_2d());
+        Vec3 shadow_ray_origin = intersection.position + intersection.normal * EPSILON; // start slightly above to avoid self intersection
+        Vec3 direction_toward_light = (target_light_point - shadow_ray_origin).normalized();
+        Ray ray_toward_light = Ray{ // aka shadow ray
+            shadow_ray_origin, 
+            direction_toward_light
+        };
+
+        // Check for obstruction
+        ShapeIntersection shadow_intersection;
+        if (scene.intersect(ray_toward_light, shadow_intersection)) {
+
+            // We've hit the original light, set the NEE radiance value to the lights emittance
+            if (*scene.m_shapes[scene.m_light_indeces[sampled_light_index]] == *shadow_intersection.shape) {
+                next_event_radiance = shadow_intersection.material->emmited_radiance(VEC3_ZERO);
+            } 
+        }
+    }
+
+    // We multiply ray.direction * -1.0 since bsdf.sample would expect an outgoing radiance direction
+    Bsdf_sample sample = intersection.sample(ray.direction * -1.0, sampler.get_2d());
 
     // Spawn the ray slightly above the surface to avoid intersecting with the surface again
     Ray next_ray{intersection.position + intersection.normal * EPSILON, sample.incoming_direction};
@@ -27,6 +53,9 @@ Vec3 Path_integrator::incoming_radiance(const Ray& ray, const Scene& scene, Samp
 
     // L_i
     Vec3 next_incoming_radiance = incoming_radiance(next_ray, scene, sampler, depth + 1);
+    if (next_event_radiance != VEC3_ZERO) {
+        next_incoming_radiance = next_incoming_radiance + next_event_radiance * 0.05;
+    } 
 
     // |n * w_i|
     double cosine_theta = std::max(0.0, intersection.normal.dot(sample.incoming_direction));

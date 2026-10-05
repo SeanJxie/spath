@@ -17,8 +17,9 @@ struct Scene {
 
     bool m_use_acceleration_structure = true;
     std::vector<std::unique_ptr<Shape>> m_shapes;
+    std::vector<int> m_light_indeces;
+    int m_num_lights = 0;
     Bvh m_bvh;
 };
-
 
 #endif /* SCENE_HH */

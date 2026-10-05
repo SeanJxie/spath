@@ -1,11 +1,11 @@
 #include "shape.hh"
 
-Aabb Sphere::get_local_bounding_box() const {
+Aabb Sphere::get_bounding_box_local() const {
     Vec3 corner = Vec3{1.0, 1.0, 1.0};
     return Aabb{corner * -1.0, corner};
 }
 
-bool Sphere::local_intersect(const Ray& ray, ShapeIntersection& intersection) const {
+bool Sphere::intersect_local(const Ray& ray, ShapeIntersection& intersection) const {
     // We're in local space here with sphere x^2+y^2+z^2=1
     double a = ray.direction.length_squared();
     double b = 2.0 * ray.origin.dot(ray.direction);
@@ -35,14 +35,18 @@ bool Sphere::local_intersect(const Ray& ray, ShapeIntersection& intersection) co
     return true;
 }
 
-Aabb Triangle::get_local_bounding_box() const {
+Vec3 Sphere::sample_surface_local(const Vec2& sample) const {
+    return map_to_unit_sphere(sample);
+}
+
+Aabb Triangle::get_bounding_box_local() const {
     Vec3 min = Vec3{0.0, 0.0, -EPSILON}; // Give some thickness to the z-axis
     Vec3 max = Vec3{1.0, 1.0, EPSILON};
 
     return Aabb{min, max};
 }
 
-bool Triangle::local_intersect(const Ray& ray, ShapeIntersection& intersection) const {
+bool Triangle::intersect_local(const Ray& ray, ShapeIntersection& intersection) const {
     // In general for vertices A, B, C, a point P on the triangle has Barycentric form 
     //     P = (A(1-u-v) + Bu + Cv)
     // But we're in local coordinates (CCW) with A=(0,0,0), B=(0,1,0), C=(1,0,0), so
@@ -99,11 +103,16 @@ bool Triangle::local_intersect(const Ray& ray, ShapeIntersection& intersection) 
     return true;
 }
 
-Aabb Box::get_local_bounding_box() const {
+Vec3 Triangle::sample_surface_local(const Vec2& sample) const {
+    Vec2 sample_xy = map_to_unit_triangle(sample);
+    return Vec3{sample_xy.x, sample_xy.y, 0.0};
+}
+
+Aabb Box::get_bounding_box_local() const {
     return Aabb{Vec3{0.0, 0.0, 0.0}, Vec3{1.0, 1.0, 1.0}};
 }
 
-bool Box::local_intersect(const Ray& ray, ShapeIntersection& intersection) const {
+bool Box::intersect_local(const Ray& ray, ShapeIntersection& intersection) const {
     // How can a ray enter a unit box?
     // Well just check if it hits the 6 planes, x/y/z=0, x/y/z=1 
     // and check that the hit is in [0, 1] for each axis
@@ -176,4 +185,8 @@ bool Box::local_intersect(const Ray& ray, ShapeIntersection& intersection) const
     }
 
     return hit;
+}
+
+Vec3 Box::sample_surface_local(const Vec2& sample) const {
+    return map_to_unit_cube(sample);
 }

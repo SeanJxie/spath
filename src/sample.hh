@@ -28,7 +28,10 @@ struct Uniform_sampler : public Sampler {
 };
 
 // 1D and 2D sample distribution mapping utilities
-Vec2 map_to_disk(const Vec2& sample);
-Vec3 map_to_cosine_weighted_hemisphere(const Vec2& sample);
+Vec2 map_to_unit_disk(const Vec2& sample);
+Vec2 map_to_unit_triangle(const Vec2& sample);
+Vec3 map_to_cosine_weighted_unit_hemisphere(const Vec2& sample);
+Vec3 map_to_unit_sphere(const Vec2& sample);
+Vec3 map_to_unit_cube(const Vec2& sample);
 
 #endif /* SAMPLE_HH */

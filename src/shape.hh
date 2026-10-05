@@ -14,12 +14,15 @@ const double INTERSECT_MAX_T = 1e4;
 
 #define INVALID_T(t) (t < INTERSECT_MIN_T || t > INTERSECT_MAX_T)
 
+struct Shape; // forward declare for ShapeIntersection
+
 struct ShapeIntersection {
     double t = INTERSECT_MAX_T;
     Vec3 position;
     Vec3 normal;
     bool normal_facing_out = true;
     const Material* material; // just access-only. Integrator should not modify a material
+    const Shape* shape; // also access-only
 
     void set_normal_orientation(const Vec3& ray_direction) {
         // Just check if the dot product of the ray is positive, which means the angle
@@ -36,13 +39,17 @@ struct ShapeIntersection {
 struct Shape {
     virtual ~Shape() = default;
 
+    bool operator==(const Shape& o) const {
+        return unique_id == o.unique_id;
+    }
+
     Aabb get_bounding_box() const {
         // This is interesting. After world space transformation,
         // the shape could be rotated all sorts of ways, so its
         // min and max points are not so predictable. We need to
         // recompute them
 
-        Aabb local_box = get_local_bounding_box();
+        Aabb local_box = get_bounding_box_local();
 
         Vec3 corners[8] = {
             {local_box.min.x, local_box.min.y, local_box.min.z},
@@ -75,20 +82,25 @@ struct Shape {
     }
 
     bool intersect(const Ray& ray, ShapeIntersection& intersection) const {
-        // Given local_intersect, all we need to do in general is 
+        // Given intersect_local, all we need to do in general is 
         // map r to local space, find intersection in clean local space,
         // then map intersection to world space
 
         Ray local_ray = m_world_to_local(ray);
 
-        if (!local_intersect(local_ray, intersection)) {
+        if (!intersect_local(local_ray, intersection)) {
             return false;
         }
 
         intersection.position = m_local_to_world(intersection.position);
         intersection.normal = (m_world_to_local.linear.transpose() * intersection.normal).normalized();
+        intersection.shape = this;
 
         return true;
+    }
+
+    Vec3 sample_surface(const Vec2& sample) const {
+        return m_local_to_world(sample_surface_local(sample));
     }
 
     void set_material(std::unique_ptr<Material> material) {
@@ -99,12 +111,15 @@ struct Shape {
         return m_material.get();
     }
 
-    virtual Aabb get_local_bounding_box() const = 0;
-    virtual bool local_intersect(const Ray& r, ShapeIntersection& intersection) const = 0;
+    virtual Aabb get_bounding_box_local() const = 0;
+    virtual bool intersect_local(const Ray& r, ShapeIntersection& intersection) const = 0;
+    virtual Vec3 sample_surface_local(const Vec2& sample) const = 0;
 
     Transform m_world_to_local;
     Transform m_local_to_world;
     std::unique_ptr<Material> m_material;
+
+    int unique_id;
 };
 
 struct Sphere : public Shape {
@@ -119,8 +134,9 @@ struct Sphere : public Shape {
         m_world_to_local = m_local_to_world.inverse();
     };
 
-    Aabb get_local_bounding_box() const;
-    bool local_intersect(const Ray& r, ShapeIntersection& intersection) const;
+    Aabb get_bounding_box_local() const;
+    bool intersect_local(const Ray& r, ShapeIntersection& intersection) const;
+    virtual Vec3 sample_surface_local(const Vec2& sample) const;
 };
 
 struct Triangle : public Shape {
@@ -144,8 +160,9 @@ struct Triangle : public Shape {
         m_world_to_local = m_local_to_world.inverse();
     };
 
-    Aabb get_local_bounding_box() const;
-    bool local_intersect(const Ray& r, ShapeIntersection& intersection) const;
+    Aabb get_bounding_box_local() const;
+    bool intersect_local(const Ray& r, ShapeIntersection& intersection) const;
+    virtual Vec3 sample_surface_local(const Vec2& sample) const;
 };
 
 struct Box : public Shape {
@@ -156,8 +173,9 @@ struct Box : public Shape {
         m_world_to_local = m_local_to_world.inverse();
     }
 
-    Aabb get_local_bounding_box() const;
-    bool local_intersect(const Ray& r, ShapeIntersection& intersection) const;
+    Aabb get_bounding_box_local() const;
+    bool intersect_local(const Ray& r, ShapeIntersection& intersection) const;
+    virtual Vec3 sample_surface_local(const Vec2& sample) const;
 };
 
 #endif /* SHAPE_HH */

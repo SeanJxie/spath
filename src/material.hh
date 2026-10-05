@@ -4,13 +4,12 @@
 #include "bsdf.hh"
 
 struct Material {
+    virtual ~Material() = default;
     virtual Bsdf_sample sample(
         const Vec3& outgoing_direction, const ShapeIntersection& intersection, const Vec2& sample
     ) const = 0;
 
     virtual Vec3 emmited_radiance(const Vec3& outgoing_direction) const = 0;
-
-    virtual ~Material() = default;
 };
 
 struct Diffuse_material : public Material {

@@ -2,6 +2,18 @@
 
 void Scene::add_shape(std::unique_ptr<Shape> shape) {
     m_shapes.push_back(std::move(shape));
+
+    int shape_index =  m_shapes.size() - 1;
+
+    // generate uid used to define equality
+    m_shapes.back()->unique_id = shape_index;
+    
+    // Update light mask
+    if (m_shapes.back()->m_material->emmited_radiance(VEC3_ZERO) != VEC3_ZERO) {
+        m_light_indeces.push_back(shape_index);
+    }
+
+    m_num_lights = m_light_indeces.size();
 }
 
 void Scene::build() {

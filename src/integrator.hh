@@ -15,6 +15,7 @@ struct Path_integrator {
     Vec3 incoming_radiance(const Ray& ray, const Scene& scene, Sampler& sampler, int depth) const;
 
     int m_max_bounces;
+    bool m_use_next_event_estimation = true;
 };
 
 #endif /* INTEGRATOR_HH */
