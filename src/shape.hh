@@ -12,6 +12,8 @@
 const double INTERSECT_MIN_T = EPSILON;
 const double INTERSECT_MAX_T = 1e4;
 
+#define INVALID_T(t) (t < INTERSECT_MIN_T || t > INTERSECT_MAX_T)
+
 struct ShapeIntersection {
     double t = INTERSECT_MAX_T;
     Vec3 position;
@@ -107,7 +109,7 @@ struct Shape {
 
 struct Sphere : public Shape {
     Sphere(const Vec3& position, double radius) {
-        // Build our world to local transform to map to
+        // Build our world to local transform to map to canonical form
         // x^2 + y^2 + z^2 = 1
         
         // Scale to radius, then shift to position
@@ -123,6 +125,8 @@ struct Sphere : public Shape {
 
 struct Triangle : public Shape {
     Triangle(const Vec3& vertex_1, const Vec3& vertex_2, const Vec3& vertex_3) {
+        // Canonical form is triangle with vertices at CCW (0,0,0), (0,1,0), (1,0,0)
+        
         Vec3 x_axis = vertex_3 - vertex_1;
         Vec3 y_axis = vertex_2 - vertex_1;
         Vec3 z_axis = x_axis.cross(y_axis).normalized();
@@ -139,6 +143,18 @@ struct Triangle : public Shape {
         };
         m_world_to_local = m_local_to_world.inverse();
     };
+
+    Aabb get_local_bounding_box() const;
+    bool local_intersect(const Ray& r, ShapeIntersection& intersection) const;
+};
+
+struct Box : public Shape {
+    Box(const Vec3& min, const Vec3& max, const Vec3& rotation) {
+        // Canonical form is AABB with min at (0,0,0) and max at (1,1,1)
+
+        m_local_to_world = translate_transform(min) * rotate_transform(rotation) * scale_transform(max - min);
+        m_world_to_local = m_local_to_world.inverse();
+    }
 
     Aabb get_local_bounding_box() const;
     bool local_intersect(const Ray& r, ShapeIntersection& intersection) const;

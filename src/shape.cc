@@ -20,9 +20,9 @@ bool Sphere::local_intersect(const Ray& ray, ShapeIntersection& intersection) co
     double a_inv = 1.0 / a;
     double root = 0.5 * (-b - sqrt_d) * a_inv;
 
-    if (root < INTERSECT_MIN_T || INTERSECT_MAX_T < root) {
+    if (INVALID_T(root)) {
         root = 0.5 * (-b + sqrt_d) * a_inv;
-        if (root < INTERSECT_MIN_T || INTERSECT_MAX_T < root) {
+        if (INVALID_T(root)) {
             return false;
         }
     }
@@ -68,7 +68,7 @@ bool Triangle::local_intersect(const Ray& ray, ShapeIntersection& intersection) 
     double t = -ray.origin.z / ray.direction.z;
 
     // Outisde of range, don't need to proceed
-    if (t <= INTERSECT_MIN_T || t >= INTERSECT_MAX_T) {
+    if (INVALID_T(t)) {
         return false;
     }
 
@@ -97,4 +97,83 @@ bool Triangle::local_intersect(const Ray& ray, ShapeIntersection& intersection) 
     intersection.material = m_material.get();
 
     return true;
+}
+
+Aabb Box::get_local_bounding_box() const {
+    return Aabb{Vec3{0.0, 0.0, 0.0}, Vec3{1.0, 1.0, 1.0}};
+}
+
+bool Box::local_intersect(const Ray& ray, ShapeIntersection& intersection) const {
+    // How can a ray enter a unit box?
+    // Well just check if it hits the 6 planes, x/y/z=0, x/y/z=1 
+    // and check that the hit is in [0, 1] for each axis
+    //
+    // A ray is r(t) = O + Dt. 
+
+    // Check if t can be computed.
+    //
+    // For the x = 0 face, t = -origin.x / direction.x
+    // for the x = 1 face, t = (1 - origin.x) / direction.x
+    //
+    // Then, q, r can be solved by plugging in t to the two other axis components.
+    // The same goes for the y and z axes
+
+    double t, q, r;    
+    double closest_t = INTERSECT_MAX_T;
+    bool hit = false;
+
+    for (int axis = 0; axis < 3; ++axis) {
+        // Check that ray is not parallel to the axis-plane
+        double              direction_axis_component = ray.direction.x;
+        if      (axis == 1) direction_axis_component = ray.direction.y;
+        else if (axis == 2) direction_axis_component = ray.direction.z;
+        
+        if (std::abs(direction_axis_component) < EPSILON) {
+            continue;
+        }
+
+        // Compute t for the axis = 0 face
+        double              origin_axis_component = ray.origin.x;
+        if      (axis == 1) origin_axis_component = ray.origin.y;
+        else if (axis == 2) origin_axis_component = ray.origin.z;
+        
+        // Compute intersection for both faces of the axis
+        for (int face = 0; face < 2; ++face) {
+            t = (static_cast<double>(face) - origin_axis_component) / direction_axis_component;
+            if (INVALID_T(t) || t >= closest_t) {
+                continue;
+            }
+
+            // Technically we can compute q first, check it,
+            // then compute r, to save some potentially redundant operations.
+            q = ray.origin.y + ray.direction.y * t;
+            r = ray.origin.z + ray.direction.z * t;
+            if (axis == 1) {
+                q = ray.origin.x + ray.direction.x * t;
+                r = ray.origin.z + ray.direction.z * t;
+            } else if (axis == 2) {
+                q = ray.origin.x + ray.direction.x * t;
+                r = ray.origin.y + ray.direction.y * t;
+            }
+            // Check if 0 < p, q < 1 (with small leeway for imprecision)
+            if (q < -EPSILON || q - 1.0 > EPSILON || r < -EPSILON || r - 1.0 > EPSILON ) {
+                continue;
+            }
+
+            closest_t = t;
+            intersection.t = t;
+            intersection.position = ray.at(t);
+
+            double normal_direction = (face == 0) ? -1.0 : 1.0;
+            intersection.normal = Vec3{normal_direction, 0.0, 0.0};
+            if (axis == 1) intersection.normal = Vec3{0.0, normal_direction, 0.0};
+            if (axis == 2) intersection.normal = Vec3{0.0, 0.0, normal_direction};
+
+            intersection.material = m_material.get();
+
+            hit = true;
+        }
+    }
+
+    return hit;
 }

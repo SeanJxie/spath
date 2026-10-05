@@ -5,6 +5,7 @@ void Renderer::render_slow(const char* filename, bool write_preview) {
     int height = m_image_buffer.m_height;
 
     int samples_per_pixel = m_settings->samples_per_pixel;
+    const char* preview_filename = m_settings->preview_filename;
 
     // Tmp: MOVE THESE TO main()
     Path_integrator integrator(m_settings->max_bounces);
@@ -29,7 +30,7 @@ void Renderer::render_slow(const char* filename, bool write_preview) {
         }
 
         if (write_preview) {
-            m_image_buffer.save_image_raw("preview.raw", sample + 1);
+            m_image_buffer.save_image_raw(preview_filename, sample + 1);
         }
     }
 

@@ -19,6 +19,7 @@ Vec3 Path_integrator::incoming_radiance(const Ray& ray, const Scene& scene, Samp
     // We multiply ray.direction * -1.0 since bsdf.sample would expect an outgoing radiance direction, 
     Bsdf_sample sample = intersection.sample(ray.direction * -1.0, sampler.get_2d());
 
+
     // Spawn the ray slightly above the surface to avoid intersecting with the surface again
     Ray next_ray{intersection.position + intersection.normal * EPSILON, sample.incoming_direction};
 

@@ -1,19 +1,23 @@
 import os, sys
 import subprocess
 import signal
+import time
+
 import numpy as np
 import cv2
 
-PREVIEW_FILENAME = "preview.raw"
+PREVIEW_FILENAME = f"preview_{time.time_ns()}.raw"
 
 def end():
     cv2.destroyAllWindows()
-    os.remove(PREVIEW_FILENAME)
+    
     render_process.send_signal(signal.CTRL_BREAK_EVENT) # Windows specific
     render_process.wait()
     if wrote_preview:
         cv2.imwrite(output_filename, image_bgr)
 
+    os.remove(PREVIEW_FILENAME)
+    
     print("\nEnded preview. Render stopped (if incomplete). Preview saved.\n")
 
 try:
@@ -37,7 +41,7 @@ try:
     wrote_preview = False
 
     # creates a separate process group for abc.exe so the signal.CTRL_BREAK_EVENT signal targets only that process
-    render_process = subprocess.Popen([".\\abc.exe", abc_input_file],
+    render_process = subprocess.Popen([".\\abc.exe", abc_input_file, PREVIEW_FILENAME],
         creationflags=subprocess.CREATE_NEW_PROCESS_GROUP
     )
 

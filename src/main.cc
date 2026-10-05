@@ -7,7 +7,7 @@
 #include "renderer.hh"
 #include "sample.hh"
 
-void parse_scene_and_render(const char* scene_filename) {
+void parse_scene_and_render(const char* scene_filename, const char* preview_filename) {
 
     std::cout << std::endl <<"[PARSE SCENE] " << scene_filename << std::endl;
 
@@ -15,6 +15,7 @@ void parse_scene_and_render(const char* scene_filename) {
     int image_width, image_height;
 
     Renderer_settings renderer_settings;
+    renderer_settings.preview_filename = preview_filename;
     
     Vec3 camera_position;
     double fov;
@@ -75,6 +76,22 @@ void parse_scene_and_render(const char* scene_filename) {
             auto material = std::make_unique<Diffuse_material>(colour, emission);
             triangle->set_material(std::move(material));
             scene.add_shape(std::move(triangle));
+        } else if (keyword == "BOX") {
+            Vec3 min, max;
+            Vec3 rotation;
+            Vec3 colour;
+            Vec3 emission;
+
+            scene_file >> min.x >> min.y >> min.z;
+            scene_file >> max.x >> max.y >> max.z;
+            scene_file >> rotation.x >> rotation.y >> rotation.z;
+            scene_file >> colour.x >> colour.y >> colour.z;
+            scene_file >> emission.x >> emission.y >> emission.z;
+
+            auto box = std::make_unique<Box>(min, max, rotation);
+            auto material = std::make_unique<Diffuse_material>(colour, emission);
+            box->set_material(std::move(material));
+            scene.add_shape(std::move(box));
         } else if (keyword == "OUTPUT_FILE") {
             scene_file >> output_filename;
         } else {
@@ -87,7 +104,8 @@ void parse_scene_and_render(const char* scene_filename) {
               << "\tSamples per pixel:    " << renderer_settings.samples_per_pixel << std::endl
               << "\tMaximum Ray Bounces:  " << renderer_settings.max_bounces << std::endl
               << "\tUse BVH acceleration: " << use_bvh << std::endl
-              << "\tNumber of shapes:     " << scene.m_shapes.size() << std::endl;
+              << "\tNumber of shapes:     " << scene.m_shapes.size() << std::endl
+              << "\tPreview buffer file:  " << renderer_settings.preview_filename << std::endl;
 
     scene.m_use_acceleration_structure = use_bvh;
     if (use_bvh) {
@@ -106,8 +124,10 @@ void parse_scene_and_render(const char* scene_filename) {
 
 
 int main(int argc, char* argv[]) {
-    if (argc == 2) {
-        parse_scene_and_render(argv[1]);
+    if (argc == 3) {
+        parse_scene_and_render(argv[1], argv[2]);
+    } else {
+        std::cout << "Usage abc [scene_filename] [preview_filename]" << std::endl;
     }
 
     return EXIT_SUCCESS;

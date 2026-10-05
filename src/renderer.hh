@@ -14,6 +14,7 @@
 struct Renderer_settings {
     int samples_per_pixel;
     int max_bounces;
+    const char* preview_filename;
 };
 
 struct Renderer {
