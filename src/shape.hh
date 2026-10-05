@@ -34,6 +34,19 @@ struct ShapeIntersection {
     Bsdf_sample sample(const Vec3& outgoing_direction, const Vec2& sample) const {
         return material->sample(outgoing_direction, *this, sample);
     };
+
+    Vec3 bsdf_value(const Vec3& outgoing_direction, const Vec3& incoming_direction) const {
+        return material->bsdf_value(outgoing_direction, incoming_direction, *this);
+    }
+
+    Ray cast_ray_towards(const Vec3& target) const {
+        // Start slightly above surface to avoid potential self intersection
+        Vec3 origin = position + normal * EPSILON;
+        return Ray{
+            origin,
+            (target - origin).normalized()
+        };
+    }
 };
 
 struct Shape {
@@ -103,6 +116,10 @@ struct Shape {
         return m_local_to_world(sample_surface_local(sample));
     }
 
+    double surface_area() const {
+        return m_surface_area;
+    }
+
     void set_material(std::unique_ptr<Material> material) {
         m_material = std::move(material);
     }
@@ -118,6 +135,7 @@ struct Shape {
     Transform m_world_to_local;
     Transform m_local_to_world;
     std::unique_ptr<Material> m_material;
+    double m_surface_area;
 
     int unique_id;
 };
@@ -132,11 +150,13 @@ struct Sphere : public Shape {
                            scale_transform(Vec3{radius, radius, radius});
 
         m_world_to_local = m_local_to_world.inverse();
+
+        m_surface_area = 4.0 * PI * radius * radius;
     };
 
     Aabb get_bounding_box_local() const;
     bool intersect_local(const Ray& r, ShapeIntersection& intersection) const;
-    virtual Vec3 sample_surface_local(const Vec2& sample) const;
+    Vec3 sample_surface_local(const Vec2& sample) const;
 };
 
 struct Triangle : public Shape {
@@ -158,6 +178,8 @@ struct Triangle : public Shape {
             offset
         };
         m_world_to_local = m_local_to_world.inverse();
+
+        m_surface_area = 0.5 * y_axis.cross(x_axis).length();
     };
 
     Aabb get_bounding_box_local() const;
@@ -171,6 +193,9 @@ struct Box : public Shape {
 
         m_local_to_world = translate_transform(min) * rotate_transform(rotation) * scale_transform(max - min);
         m_world_to_local = m_local_to_world.inverse();
+
+        Vec3 d = max - min;
+        m_surface_area = 2.0 * (d.x * d.y + d.x * d.z + d.y * d.z);
     }
 
     Aabb get_bounding_box_local() const;

@@ -5,25 +5,33 @@
 
 struct Material {
     virtual ~Material() = default;
-    virtual Bsdf_sample sample(
+    Bsdf_sample sample(
         const Vec3& outgoing_direction, const ShapeIntersection& intersection, const Vec2& sample
-    ) const = 0;
+    ) const {
+        return m_bsdf->sample(outgoing_direction, intersection, sample);
+    }
 
-    virtual Vec3 emmited_radiance(const Vec3& outgoing_direction) const = 0;
-};
+    Vec3 bsdf_value(
+        const Vec3& outgoing_direction, const Vec3& incoming_direction, const ShapeIntersection& intersection
+    ) const {
+        return m_bsdf->value(outgoing_direction, incoming_direction, intersection);
+    }
 
-struct Diffuse_material : public Material {
-    Diffuse_material(const Vec3& albedo, const Vec3& emission) : m_emitted_radiance(emission) {
-        m_bsdf = std::make_unique<Lambertian_bsdf>(albedo);
-    };
-
-    Bsdf_sample sample(const Vec3& outgoing_direction, const ShapeIntersection& intersection, const Vec2& sample) const;
-    Vec3 emmited_radiance(const Vec3& outgoing_direction) const;
+    virtual Vec3 emmited_radiance(const Vec3& outgoing_direction) const {
+        return m_emitted_radiance;
+    }
 
     std::unique_ptr<Bsdf> m_bsdf;
 
     // Tmp for now
     Vec3 m_emitted_radiance;
+};
+
+struct Diffuse_material : public Material {
+    Diffuse_material(const Vec3& albedo, const Vec3& emission) {
+        m_bsdf = std::make_unique<Lambertian_bsdf>(albedo);
+        m_emitted_radiance = emission;
+    };
 };
 
 #endif /* MATERIAL_HH */

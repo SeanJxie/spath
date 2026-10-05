@@ -20,8 +20,16 @@ struct Bsdf_sample {
 
 struct Bsdf {
     // Inputs and outputs should be in world space
+
+    // For when we have an outgoing direction, and we want the BSDF to sample an incoming direction
+    // and give a value for that chosen direction
     virtual Bsdf_sample sample(
         const Vec3& outgoing_direction, const ShapeIntersection& intersection, const Vec2& sample) const = 0; 
+
+    // For when we already know the incoming direction, we just want to know the value of the BSDF
+    // given the in and out directions
+    virtual Vec3 value(
+        const Vec3& outgoing_direction, const Vec3& incoming_direction, const ShapeIntersection& intersection) const = 0; 
 
     virtual ~Bsdf() = default;
 };
@@ -31,6 +39,8 @@ struct Lambertian_bsdf : public Bsdf {
 
     Bsdf_sample sample(
         const Vec3& outgoing_direction, const ShapeIntersection& intersection, const Vec2& sample) const;
+
+    Vec3 value(const Vec3& outgoing_direction, const Vec3& incoming_direction, const ShapeIntersection& intersection) const; 
 
     Vec3 m_albedo; 
 };

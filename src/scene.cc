@@ -40,3 +40,8 @@ bool Scene::intersect(const Ray& ray, ShapeIntersection& intersection) const {
 
     return hit;
 }
+
+const Shape* Scene::sample_light(double sample) const {
+    int sampled_light_index = static_cast<int>(sample * m_num_lights);
+    return m_shapes[m_light_indeces[sampled_light_index]].get();
+}

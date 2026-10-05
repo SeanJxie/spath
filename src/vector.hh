@@ -4,6 +4,8 @@
 #include <cmath>
 #include <iostream>
 
+#include "const.hh"
+
 struct Vec2 {
     double x, y;
 
@@ -45,6 +47,10 @@ struct Vec3 {
 
     bool operator!=(const Vec3& o) const {
         return x != o.x || y != o.y || z != o.z;
+    }
+
+    bool equal_approximate(const Vec3& o) const {
+        return std::abs(x - o.x) < EPSILON && std::abs(y - o.y) < EPSILON && std::abs(z - o.z) < EPSILON;
     }
 
     double dot(const Vec3& o) const {

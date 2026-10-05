@@ -18,28 +18,36 @@ Vec3 Path_integrator::incoming_radiance(const Ray& ray, const Scene& scene, Samp
 
     // Ray has hit, and intersection is populated
 
-    Vec3 next_event_radiance = VEC3_ZERO;
+    Vec3 direct_radiance = VEC3_ZERO;
+    Vec3 indirect_radiance = VEC3_ZERO;
+    bool hit_light = false;
+
     if (m_use_next_event_estimation) {
-        // Choose a random light in the scene
-        int sampled_light_index = static_cast<int>(sampler.get_1d() * scene.m_num_lights);
 
-        // Sample a random point on the light, and cast a ray towards it
-        Vec3 target_light_point = scene.m_shapes[scene.m_light_indeces[sampled_light_index]]->sample_surface(sampler.get_2d());
-        Vec3 shadow_ray_origin = intersection.position + intersection.normal * EPSILON; // start slightly above to avoid self intersection
-        Vec3 direction_toward_light = (target_light_point - shadow_ray_origin).normalized();
-        Ray ray_toward_light = Ray{ // aka shadow ray
-            shadow_ray_origin, 
-            direction_toward_light
-        };
+        // Choose light
+        const Shape* light = scene.sample_light(sampler.get_1d());
+        Vec3 light_point = light->sample_surface(sampler.get_2d());
+        
 
-        // Check for obstruction
-        ShapeIntersection shadow_intersection;
-        if (scene.intersect(ray_toward_light, shadow_intersection)) {
+        Ray shadow_ray = intersection.cast_ray_towards(light_point);
+        ShapeIntersection shadow_ray_intersection;
+        if (scene.intersect(shadow_ray, shadow_ray_intersection)) {
+            // Check for obstruction
+            if (shadow_ray_intersection.position.equal_approximate(light_point)) {
+                hit_light = true;
+                double light_pdf = 1.0 / (static_cast<double>(scene.m_num_lights) * light->surface_area());
+                Vec3 emitted_radiance = light->m_material->emmited_radiance(shadow_ray.direction * -1.0);
+                Vec3 bsdf_value = intersection.bsdf_value(ray.direction * -1.0, shadow_ray.direction);
+                double cos_surface =
+                    std::max(0.0, intersection.normal.dot(shadow_ray.direction));
 
-            // We've hit the original light, set the NEE radiance value to the lights emittance
-            if (*scene.m_shapes[scene.m_light_indeces[sampled_light_index]] == *shadow_intersection.shape) {
-                next_event_radiance = shadow_intersection.material->emmited_radiance(VEC3_ZERO);
-            } 
+                double cos_light =
+                    std::max(0.0, shadow_ray_intersection.normal.dot(shadow_ray.direction * -1.0));
+
+                double distance_squared = (light_point - intersection.position).length_squared();
+
+                direct_radiance = emitted_radiance * bsdf_value * cos_surface * cos_light * (1.0 / (light_pdf * distance_squared));
+            }
         }
     }
 
@@ -53,20 +61,21 @@ Vec3 Path_integrator::incoming_radiance(const Ray& ray, const Scene& scene, Samp
 
     // L_i
     Vec3 next_incoming_radiance = incoming_radiance(next_ray, scene, sampler, depth + 1);
-    if (next_event_radiance != VEC3_ZERO) {
-        next_incoming_radiance = next_incoming_radiance + next_event_radiance * 0.05;
-    } 
 
     // |n * w_i|
     double cosine_theta = std::max(0.0, intersection.normal.dot(sample.incoming_direction));
 
-    // The L_e term before the integral
-    Vec3 emitted_radiance = intersection.material->emmited_radiance(ray.direction * -1.0);
 
     // The integral           f_r(x, w_i, w_o)    L_i(x, w_i)              |n * w_i| / p(w_i)
-    Vec3 scattered_radiance = sample.bsdf_value * next_incoming_radiance * (cosine_theta / sample.incoming_direction_pdf);
+    indirect_radiance = sample.bsdf_value * next_incoming_radiance * (cosine_theta / sample.incoming_direction_pdf);
 
-    return emitted_radiance + scattered_radiance;
+    // The L_e term before the integral
+    Vec3 emitted_radiance = VEC3_ZERO;
+    if (!m_use_next_event_estimation || depth == 0) {
+        emitted_radiance = intersection.material->emmited_radiance(ray.direction * -1.0);
+    }
+
+    return emitted_radiance + indirect_radiance + direct_radiance;
 }
 
 
