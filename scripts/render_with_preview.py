@@ -6,15 +6,17 @@ import time
 import numpy as np
 import cv2
 
+GAMMA = 2.2
 PREVIEW_FILENAME = f"preview_{time.time_ns()}.raw"
 
-def end():
+
+def end(image_to_save):
     cv2.destroyAllWindows()
     
     render_process.send_signal(signal.CTRL_BREAK_EVENT) # Windows specific
     render_process.wait()
     if wrote_preview:
-        cv2.imwrite(output_filename, image_bgr)
+        cv2.imwrite(output_filename, image_to_save)
 
     os.remove(PREVIEW_FILENAME)
     
@@ -24,6 +26,7 @@ try:
     abc_input_file = sys.argv[1]
     image_width = 0
     image_height = 0
+    image = np.zeros((image_height, image_width, 3))
     output_filename = "NO_NAME.png"
     with open(abc_input_file, "r") as f:
         for line in f.readlines():
@@ -57,16 +60,20 @@ try:
 
                 if data.size == image_height * image_width * 3:
                     image = data.reshape(image_height, image_width, 3)
-                    image = np.clip(image, 0.0, 1.0)
-                    image = (image * 255).astype(np.uint8)
-                    image_bgr = cv2.cvtColor(image, cv2.COLOR_RGB2BGR)
-                    cv2.imshow("Render Preview", image_bgr)
+
+                    image = np.clip(image, 0.0, 1.0)               # clamp any outliers
+                    image = np.power(image, 1.0 / GAMMA)           # gamma correction
+                    image = (image * 255).astype(np.uint8)         # convert to 0-255 RGB
+                    image = cv2.cvtColor(image, cv2.COLOR_RGB2BGR) # convert to BGR to be viewed with opencv
+
+                    cv2.imshow("Render Preview", image)
                     
                     wrote_preview = True
 
         if cv2.waitKey(1) & 0xFF == ord("q") or cv2.getWindowProperty("Render Preview", cv2.WND_PROP_VISIBLE) < 1:
             break
-    end()
+
+    end(image)
 
 except KeyboardInterrupt:
-    end()
+    end(image)

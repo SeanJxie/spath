@@ -102,12 +102,13 @@ void parse_scene_and_render(const char* scene_filename, const char* preview_file
     }
 
     std::cout << "[PARSE SCENE] Info" << std::endl
-              << "\tImage Dimensions:     " << image_width << "x" << image_height << std::endl
-              << "\tSamples per pixel:    " << renderer_settings.samples_per_pixel << std::endl
-              << "\tMaximum Ray Bounces:  " << renderer_settings.max_bounces << std::endl
-              << "\tUse BVH acceleration: " << use_bvh << std::endl
-              << "\tNumber of shapes:     " << scene.m_shapes.size() << std::endl
-              << "\tPreview buffer file:  " << renderer_settings.preview_filename << std::endl;
+              << "\tImage dimensions:          " << image_width << "x" << image_height << std::endl
+              << "\tSamples per pixel:         " << renderer_settings.samples_per_pixel << std::endl
+              << "\tMaximum ray bounces:       " << renderer_settings.max_bounces << std::endl
+              << "\tUse next event estimation: " << (renderer_settings.use_nee ? "yes" : "no") << std::endl
+              << "\tUse BVH acceleration:      " << (use_bvh ? "yes" : "no") << std::endl
+              << "\tNumber of shapes:          " << scene.m_shapes.size() << std::endl
+              << "\tPreview buffer file:       " << renderer_settings.preview_filename << std::endl;
 
     scene.m_use_acceleration_structure = use_bvh;
     if (use_bvh) {
