@@ -9,7 +9,6 @@ import cv2
 GAMMA = 2.2
 PREVIEW_FILENAME = f"preview_{time.time_ns()}.raw"
 
-
 def end(image_to_save):
     cv2.destroyAllWindows()
     

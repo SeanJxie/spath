@@ -24,7 +24,7 @@ Vec3 Path_integrator::li_recursive(const Ray& ray, const Scene& scene, Sampler& 
     Vec3 indirect_radiance = VEC3_ZERO;
     bool hit_light = false;
 
-    if (m_use_nee) {
+    if (m_use_nee && scene.m_num_lights > 0) {
 
         // Choose light
         const Shape* light = scene.random_light(sampler.get_1d());
