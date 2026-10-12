@@ -8,7 +8,7 @@ void Renderer::render_slow(const char* filename, bool write_preview) {
     const char* preview_filename = m_settings->preview_filename;
 
     // Tmp: MOVE THESE TO main()
-    Path_integrator integrator(m_settings->max_bounces);
+    Path_integrator integrator(m_settings->max_bounces, m_settings->use_nee);
     Uniform_sampler sampler(67);
 
     Ray ray;
@@ -24,7 +24,7 @@ void Renderer::render_slow(const char* filename, bool write_preview) {
                 ray = m_camera->cast_ray(i, j, sampler.get_2d());            
                 m_image_buffer.add_pixel_sample(
                     i, j, 
-                    integrator.incoming_radiance(ray, *m_scene, sampler, 0)
+                    integrator.li_recursive(ray, *m_scene, sampler, 0)
                 );
             }
         }

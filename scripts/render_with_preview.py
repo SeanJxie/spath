@@ -61,6 +61,7 @@ try:
                     image = (image * 255).astype(np.uint8)
                     image_bgr = cv2.cvtColor(image, cv2.COLOR_RGB2BGR)
                     cv2.imshow("Render Preview", image_bgr)
+                    
                     wrote_preview = True
 
         if cv2.waitKey(1) & 0xFF == ord("q") or cv2.getWindowProperty("Render Preview", cv2.WND_PROP_VISIBLE) < 1:

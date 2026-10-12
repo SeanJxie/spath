@@ -94,6 +94,8 @@ void parse_scene_and_render(const char* scene_filename, const char* preview_file
             scene.add_shape(std::move(box));
         } else if (keyword == "OUTPUT_FILE") {
             scene_file >> output_filename;
+        } else if (keyword == "USE_NEXT_EVENT_ESTIMATION") {
+            scene_file >> renderer_settings.use_nee;
         } else {
             std::cout << "Unrecognized keyword: " << keyword << std::endl;
         }

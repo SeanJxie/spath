@@ -31,7 +31,7 @@ struct Transform {
     Ray operator()(const Ray& r) const {
         return Ray{linear * r.origin + offset, linear * r.direction};
     }
-
+    
     Transform inverse() const {
         return Transform{
             linear.inverse(), 

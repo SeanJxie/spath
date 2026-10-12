@@ -2,7 +2,7 @@
 #include "shape.hh"
 
 
-Bsdf_sample Lambertian_bsdf::sample(const Vec3& outgoing_direction, const ShapeIntersection& intersection, const Vec2& sample
+Bsdf_sample Lambertian_bsdf::sample(const Vec3& outgoing_direction, const Surface_intersection& intersection, const Vec2& sample
 ) const {
     Bsdf_sample out;
 
@@ -22,7 +22,7 @@ Bsdf_sample Lambertian_bsdf::sample(const Vec3& outgoing_direction, const ShapeI
     return out;
 }
 
-Vec3 Lambertian_bsdf::value(const Vec3& outgoing_direction, const Vec3& incoming_direction, const ShapeIntersection& intersection) 
+Vec3 Lambertian_bsdf::value(const Vec3& outgoing_direction, const Vec3& incoming_direction, const Surface_intersection& intersection) 
 const {
     // Simple for Lambertians
     return m_albedo * (1.0 / PI);

@@ -5,7 +5,7 @@ Aabb Sphere::get_bounding_box_local() const {
     return Aabb{corner * -1.0, corner};
 }
 
-bool Sphere::intersect_local(const Ray& ray, ShapeIntersection& intersection) const {
+bool Sphere::intersect_local(const Ray& ray, Surface_intersection& intersection) const {
     // We're in local space here with sphere x^2+y^2+z^2=1
     double a = ray.direction.length_squared();
     double b = 2.0 * ray.origin.dot(ray.direction);
@@ -28,15 +28,20 @@ bool Sphere::intersect_local(const Ray& ray, ShapeIntersection& intersection) co
     }
 
     intersection.t = root;
-    intersection.position = ray.at(root);
+    intersection.point = ray.at(root);
     intersection.material = m_material.get();
-    intersection.normal = intersection.position;
+    intersection.normal = intersection.point;
 
     return true;
 }
 
-Vec3 Sphere::sample_surface_local(const Vec2& sample) const {
-    return map_to_unit_sphere(sample);
+Surface_sample Sphere::sample_surface_local(const Vec2& sample) const {
+    Vec3 p = map_to_unit_sphere(sample);
+    return Surface_sample{
+        p,
+        p,
+        1.0 / m_surface_area
+    };
 }
 
 Aabb Triangle::get_bounding_box_local() const {
@@ -46,7 +51,7 @@ Aabb Triangle::get_bounding_box_local() const {
     return Aabb{min, max};
 }
 
-bool Triangle::intersect_local(const Ray& ray, ShapeIntersection& intersection) const {
+bool Triangle::intersect_local(const Ray& ray, Surface_intersection& intersection) const {
     // In general for vertices A, B, C, a point P on the triangle has Barycentric form 
     //     P = (A(1-u-v) + Bu + Cv)
     // But we're in local coordinates (CCW) with A=(0,0,0), B=(0,1,0), C=(1,0,0), so
@@ -96,23 +101,27 @@ bool Triangle::intersect_local(const Ray& ray, ShapeIntersection& intersection) 
     }
 
     intersection.t = t;
-    intersection.position = ray.at(t);
+    intersection.point = ray.at(t);
     intersection.normal = normal;
     intersection.material = m_material.get();
 
     return true;
 }
 
-Vec3 Triangle::sample_surface_local(const Vec2& sample) const {
+Surface_sample Triangle::sample_surface_local(const Vec2& sample) const {
     Vec2 sample_xy = map_to_unit_triangle(sample);
-    return Vec3{sample_xy.x, sample_xy.y, 0.0};
+    return Surface_sample{
+        Vec3{sample_xy.x, sample_xy.y, 0.0},
+        Vec3{0.0, 0.0, -1.0},
+        1.0 / m_surface_area
+    };
 }
 
 Aabb Box::get_bounding_box_local() const {
     return Aabb{Vec3{0.0, 0.0, 0.0}, Vec3{1.0, 1.0, 1.0}};
 }
 
-bool Box::intersect_local(const Ray& ray, ShapeIntersection& intersection) const {
+bool Box::intersect_local(const Ray& ray, Surface_intersection& intersection) const {
     // How can a ray enter a unit box?
     // Well just check if it hits the 6 planes, x/y/z=0, x/y/z=1 
     // and check that the hit is in [0, 1] for each axis
@@ -171,12 +180,12 @@ bool Box::intersect_local(const Ray& ray, ShapeIntersection& intersection) const
 
             closest_t = t;
             intersection.t = t;
-            intersection.position = ray.at(t);
+            intersection.point = ray.at(t);
 
             double normal_direction = (face == 0) ? -1.0 : 1.0;
             intersection.normal = Vec3{normal_direction, 0.0, 0.0};
-            if (axis == 1) intersection.normal = Vec3{0.0, normal_direction, 0.0};
-            if (axis == 2) intersection.normal = Vec3{0.0, 0.0, normal_direction};
+            if      (axis == 1) intersection.normal = Vec3{0.0, normal_direction, 0.0};
+            else if (axis == 2) intersection.normal = Vec3{0.0, 0.0, normal_direction};
 
             intersection.material = m_material.get();
 
@@ -187,6 +196,34 @@ bool Box::intersect_local(const Ray& ray, ShapeIntersection& intersection) const
     return hit;
 }
 
-Vec3 Box::sample_surface_local(const Vec2& sample) const {
-    return map_to_unit_cube(sample);
+Surface_sample Box::sample_surface_local(const Vec2& sample) const {
+    Vec3 p = map_to_unit_cube(sample);
+
+    int face = static_cast<int>(6.0 * sample.x);
+
+    static const Vec3 face_normals[6] = {
+        { 1.0,  0.0,  0.0}, // x = 1
+        {-1.0,  0.0,  0.0}, // x = 0
+        { 0.0,  1.0,  0.0}, // y = 1
+        { 0.0, -1.0,  0.0}, // y = 0
+        { 0.0,  0.0,  1.0}, // z = 1
+        { 0.0,  0.0, -1.0}  // z = 0
+    };
+
+    Vec3 normal = face_normals[face];
+
+    double face_area;
+    if (face < 2) {
+        face_area = m_dimensions.y * m_dimensions.z; // +-x
+    } else if (face < 4) {
+        face_area = m_dimensions.x * m_dimensions.z; // +-y
+    } else {
+        face_area = m_dimensions.x * m_dimensions.y; // +-z
+    }
+
+    return Surface_sample{
+        p,
+        normal,
+        1.0 / (6.0 * face_area)
+    };
 }
