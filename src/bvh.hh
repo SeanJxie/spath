@@ -36,7 +36,7 @@ struct Bvh {
     void build(const std::vector<std::unique_ptr<Shape>>& shapes);
     int build_node(int range_start, int range_size, int depth);
 
-    bool intersect(const Ray& ray, Surface_intersection& intersection, int root_index) const;
+    bool intersect(const Ray& ray, Shape_intersection& intersection, int root_index) const;
 
     void save_to_disk(const char* filename) const;
 

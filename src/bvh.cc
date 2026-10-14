@@ -101,7 +101,7 @@ int Bvh::build_node(int range_start, int range_size, int depth) {
 }
 
 // DFS traversal of BVH
-bool Bvh::intersect(const Ray& ray, Surface_intersection& intersection, int root_index) const {
+bool Bvh::intersect(const Ray& ray, Shape_intersection& intersection, int root_index) const {
 
     if (m_node_lookup.empty()) {
         return false;
@@ -119,7 +119,7 @@ bool Bvh::intersect(const Ray& ray, Surface_intersection& intersection, int root
         // regular "brute force" closest-intersection check on the shapes inside the leaf
 
         double closest_t = intersection.t;
-        Surface_intersection tmp;
+        Shape_intersection tmp;
         bool hit = false;
 
         for (int i = current.range_start; i < current.range_start + current.range_size; ++i) {

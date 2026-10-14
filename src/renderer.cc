@@ -24,7 +24,8 @@ void Renderer::render_slow(const char* filename, bool write_preview) {
                 ray = m_camera->cast_ray(i, j, sampler.get_2d());            
                 m_image_buffer.add_pixel_sample(
                     i, j, 
-                    integrator.li_recursive(ray, *m_scene, sampler, 0)
+                    integrator.li_iterative(ray, *m_scene, sampler)
+                    //integrator.li_recursive(ray, *m_scene, sampler, 0)
                 );
             }
         }

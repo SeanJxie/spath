@@ -49,7 +49,11 @@ struct Vec3 {
         return x != o.x || y != o.y || z != o.z;
     }
 
-    bool equal_approximate(const Vec3& o) const {
+    Vec3 neg() const {
+        return Vec3{-x, -y, -z};
+    }
+
+    bool approx(const Vec3& o) const {
         return std::abs(x - o.x) < EPSILON && std::abs(y - o.y) < EPSILON && std::abs(z - o.z) < EPSILON;
     }
 

@@ -14,9 +14,9 @@ const double INTERSECT_MAX_T = 1e4;
 
 #define INVALID_T(t) (t < INTERSECT_MIN_T || t > INTERSECT_MAX_T)
 
-struct Shape; // forward declare for Surface_intersection
+struct Shape; // forward declare for Shape_intersection
 
-struct Surface_intersection {
+struct Shape_intersection {
     double t = INTERSECT_MAX_T;
     Vec3 point;
     Vec3 normal;
@@ -36,7 +36,7 @@ struct Surface_intersection {
     };
 
     Vec3 bsdf_value(const Vec3& outgoing_direction, const Vec3& incoming_direction) const {
-        return material->bsdf_value(outgoing_direction, incoming_direction, *this);
+        return material->value(outgoing_direction, incoming_direction, *this);
     }
 
     Ray cast_ray_towards(const Vec3& target) const {
@@ -49,7 +49,7 @@ struct Surface_intersection {
     }
 };
 
-struct Surface_sample {
+struct Shape_sample {
     Vec3 point;
     Vec3 normal;
     double pdf;
@@ -96,7 +96,7 @@ struct Shape {
         return Aabb{world_box_min, world_box_max};
     }
 
-    bool intersect(const Ray& ray, Surface_intersection& intersection) const {
+    bool intersect(const Ray& ray, Shape_intersection& intersection) const {
         // Given intersect_local, all we need to do in general is 
         // map r to local space, find intersection in clean local space,
         // then map intersection to world space
@@ -114,9 +114,9 @@ struct Shape {
         return true;
     }
 
-    Surface_sample sample_surface(const Vec2& sample) const {
-        Surface_sample local = sample_surface_local(sample);
-        return Surface_sample {
+    Shape_sample sample_surface(const Vec2& sample) const {
+        Shape_sample local = sample_surface_local(sample);
+        return Shape_sample {
             m_local_to_world(local.point),
             (m_world_to_local.linear.transpose() * local.normal).normalized(),
             local.pdf
@@ -136,8 +136,8 @@ struct Shape {
     }
 
     virtual Aabb get_bounding_box_local() const = 0;
-    virtual bool intersect_local(const Ray& r, Surface_intersection& intersection) const = 0;
-    virtual Surface_sample sample_surface_local(const Vec2& sample) const = 0;
+    virtual bool intersect_local(const Ray& r, Shape_intersection& intersection) const = 0;
+    virtual Shape_sample sample_surface_local(const Vec2& sample) const = 0;
 
     Transform m_world_to_local;
     Transform m_local_to_world;
@@ -160,8 +160,8 @@ struct Sphere : public Shape {
     };
 
     Aabb get_bounding_box_local() const;
-    bool intersect_local(const Ray& r, Surface_intersection& intersection) const;
-    Surface_sample sample_surface_local(const Vec2& sample) const;
+    bool intersect_local(const Ray& r, Shape_intersection& intersection) const;
+    Shape_sample sample_surface_local(const Vec2& sample) const;
 };
 
 struct Triangle : public Shape {
@@ -188,8 +188,8 @@ struct Triangle : public Shape {
     };
 
     Aabb get_bounding_box_local() const;
-    bool intersect_local(const Ray& r, Surface_intersection& intersection) const;
-    Surface_sample sample_surface_local(const Vec2& sample) const; // front face
+    bool intersect_local(const Ray& r, Shape_intersection& intersection) const;
+    Shape_sample sample_surface_local(const Vec2& sample) const; // front face
 };
 
 struct Box : public Shape {
@@ -205,8 +205,8 @@ struct Box : public Shape {
     }
 
     Aabb get_bounding_box_local() const;
-    bool intersect_local(const Ray& r, Surface_intersection& intersection) const;
-    Surface_sample sample_surface_local(const Vec2& sample) const;
+    bool intersect_local(const Ray& r, Shape_intersection& intersection) const;
+    Shape_sample sample_surface_local(const Vec2& sample) const;
 
     Vec3 m_dimensions;
 };

@@ -11,5 +11,4 @@ struct Ray {
     }
 };
 
-
 #endif /* RAY_HH */

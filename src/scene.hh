@@ -12,7 +12,11 @@ struct Scene {
     void build();
 
     // Return non owning readonly points to shapes that live in m_shapes
-    bool intersect(const Ray& ray, Surface_intersection& intersection) const;
+    bool intersect(const Ray& ray, Shape_intersection& intersection) const;
+
+    // Just an intersection test, but without needing to populate a Shape_intersection
+    // and we can also specify a max for parameter t (useful for occlusion checking)
+    bool occluded(const Ray& ray, double max_t) const;
 
     const Shape* random_light(double sample) const;
 

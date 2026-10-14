@@ -9,7 +9,7 @@ Vec3 Path_integrator::li_recursive(const Ray& ray, const Scene& scene, Sampler& 
         return VEC3_ZERO;
     }
 
-    Surface_intersection x;
+    Shape_intersection x;
 
     if (!scene.intersect(ray, x)) {
         // RTIOW style skybox, where we return a sky colour based on y coordiante of the 
@@ -28,16 +28,16 @@ Vec3 Path_integrator::li_recursive(const Ray& ray, const Scene& scene, Sampler& 
 
         // Choose light
         const Shape* light = scene.random_light(sampler.get_1d());
-        Surface_sample y = light->sample_surface(sampler.get_2d());
+        Shape_sample y = light->sample_surface(sampler.get_2d());
         
         Ray shadow_ray = x.cast_ray_towards(y.point);
 
         if (shadow_ray.direction.dot(y.normal) < 0.0) {
 
-            Surface_intersection shadow_ray_intersection;
+            Shape_intersection shadow_ray_intersection;
             if (scene.intersect(shadow_ray, shadow_ray_intersection)) {
                 // Check for obstruction
-                if (shadow_ray_intersection.point.equal_approximate(y.point)) {
+                if (shadow_ray_intersection.point.approx(y.point)) {
                     hit_light = true;
 
                     // When we sample a light, our Shape instance returns the probability density function (PDF), 
@@ -66,14 +66,14 @@ Vec3 Path_integrator::li_recursive(const Ray& ray, const Scene& scene, Sampler& 
                     pdf = pdf * (y.point - x.point).length_squared()
                               / (y.normal.dot(shadow_ray.direction * -1.0));
 
-                    Vec3 le = light->m_material->emmited_radiance(shadow_ray.direction * -1.0);
-                    Vec3 bsdf_value = x.bsdf_value(ray.direction * -1.0, shadow_ray.direction);
+                    Vec3 le = light->m_material->emitted_radiance(shadow_ray.direction * -1.0);
+                    Vec3 value = x.bsdf_value(ray.direction * -1.0, shadow_ray.direction);
 
                     // Angle between surface normal and light direction
                     double cos_theta_x = std::max(0.0, x.normal.dot(shadow_ray.direction));
                     
                     // Now we construct the Monte Carlo estimator for direct lighting
-                    direct_radiance = le * bsdf_value * (cos_theta_x / pdf);
+                    direct_radiance = le * value * (cos_theta_x / pdf);
                 }
             }
         }
@@ -83,7 +83,7 @@ Vec3 Path_integrator::li_recursive(const Ray& ray, const Scene& scene, Sampler& 
     Bsdf_sample sample = x.sample(ray.direction * -1.0, sampler.get_2d());
 
     // Spawn the ray slightly above the surface to avoid intersecting with the surface again
-    Ray next_ray{x.point + x.normal * EPSILON, sample.incoming_direction};
+    Ray next_ray{x.point + x.normal * EPSILON, sample.wi};
 
     // Evaluate the rendering equation!
 
@@ -91,25 +91,146 @@ Vec3 Path_integrator::li_recursive(const Ray& ray, const Scene& scene, Sampler& 
     Vec3 next_incoming_radiance = li_recursive(next_ray, scene, sampler, depth + 1);
 
     // |n * w_i|
-    double cosine_theta = std::max(0.0, x.normal.dot(sample.incoming_direction));
+    double cosine_theta = std::max(0.0, x.normal.dot(sample.wi));
 
     // The integral     f_r(x, w_i, w_o)    L_i(x, w_i)              |n * w_i| / p(w_i)
-    indirect_radiance = sample.bsdf_value * next_incoming_radiance * (cosine_theta / sample.incoming_direction_pdf);
+    indirect_radiance = sample.value * next_incoming_radiance * (cosine_theta / sample.pdf);
 
     // The L_e term before the integral
     Vec3 emitted_radiance = VEC3_ZERO;
     if (!m_use_nee || depth == 0) {
-        emitted_radiance = x.material->emmited_radiance(ray.direction * -1.0);
+        emitted_radiance = x.material->emitted_radiance(ray.direction * -1.0);
     }
 
     return emitted_radiance + direct_radiance + indirect_radiance;
 }
-
+ 
 Vec3 Path_integrator::li_iterative(const Ray& ray, const Scene& scene, Sampler& sampler) const {
     // Iterative approach is a little different, since we don't have the ability to 
     // recursively query the L_i of the next ray. Should be a little faster though, and 
     // easier to port to the GPU
     //
-    // The conventional solution to this is to keep a maximum value (i.e. white) "throughput" radiance
-    // usually called beta, and then have each ray bounce modify that throughput
+    // The conventional solution to this is to keep a "throughput" scale factor
+    // usually called beta that evolves as the ray bounces. When we hit a light
+    // that beta is used to scale the emitted radiance of the light so that
+    // the contribution of each previous bounce is represented
+
+    Ray r = ray; // value copy of ray to be modified each iteration
+
+    Vec3 accum = VEC3_ZERO; // accumulated radiance (the output)
+    Vec3 beta = VEC3_ONE;   // accumulated throughput
+
+    // For BSDF estimator
+    Bsdf_sample bsdf;
+    Vec3 f;           // value of the bsdf
+    Vec3 wi;          // direction of incoming light, but since we trace backwards, the direction of the bounced ray
+    double pdf;       // PDF of our sampled wi
+    double cos_theta; // cosine of the ray angle between surface and sampled bounce ray
+
+    // For NEE direct light estimator
+    const Shape* light;
+    double inv_num_lights = 1.0 / scene.m_num_lights;
+    Ray r_shadow;
+    double dist;
+    double pdf_light;
+    Vec3 f_nee;
+    Vec3 le;
+    double cos_theta_light;
+    double cos_theta_surface;
+    
+    for (int depth = 0; depth < m_max_bounces; ++depth) {
+        Shape_intersection x;
+
+        // Check for intersection with the scene
+        if (!scene.intersect(r, x)) {
+            // Didn't hit, so end of the current rays life
+            break;
+        }
+
+        // Registered a hit!
+
+        // Next event estimation in the case that the scene has lights
+        // 
+        // We directly sample a light instead of relying on the BSDF sample
+        // to do so by chance
+        if (m_use_nee && scene.m_num_lights > 0) {
+
+            // Pick a random light, sample it, then cast a ray 
+            // from the current intersection to that sampled point
+            light = scene.random_light(sampler.get_1d());
+            Shape_sample y = light->sample_surface(sampler.get_2d());
+            r_shadow = x.cast_ray_towards(y.point);
+
+            dist = (y.point - r_shadow.origin).length();
+
+            cos_theta_surface = x.normal.dot(r_shadow.direction);
+            cos_theta_light   = y.normal.dot(r_shadow.direction.neg());
+
+            if (cos_theta_surface > 0.0 && cos_theta_light > 0.0 && y.pdf > 0.0) {
+
+                // Check that the shadow ray is not blocked (occluded) by the 
+                // scene by checking for intersection within the distance from
+                // the shadow ray origin to the sampled light point
+                if (!scene.occluded(r_shadow, dist - EPSILON)) {
+
+                    pdf_light = inv_num_lights * y.pdf;
+
+                    // pdf_light is expressed in terms of surface area density
+                    // We convert to solid angle density
+
+                    pdf_light = pdf_light * dist * dist / cos_theta_light;
+
+                    le = light->m_material->emitted_radiance(r_shadow.direction.neg());
+                    f_nee = x.bsdf_value(r.direction.neg(), r_shadow.direction);
+                    
+                    // Now we construct the Monte Carlo estimator for direct lighting
+                    // and accumulate the light
+                    accum = accum + beta * le * f_nee * (cos_theta_surface / pdf_light);
+                }
+            }
+        }
+
+        // If this ray hit a light, then the emitted radiance will be nonzero
+        // so we add on that emitted radiance, scaled by beta, which encodes
+        // the accumulated attenuation by all the bounces that came before
+        // 
+        // Technically, for a purely emissive surface, we can terminate this ray
+        // path here. However, I'd still like lights to be able to reflect 
+        // other sources of lights themselves. Although usually negligible,
+        // it does apperently happen in real life (like how a dim incandecent light 
+        // can reflect the light of another strong light source)
+        //
+        // And we do so if NEE hasn't already gone a step ahead and done it for us
+        if (!m_use_nee || depth == 0) {
+            accum = accum + beta * x.material->emitted_radiance(ray.direction.neg());
+        }
+
+        // Assemble the data we need to assemble the Monte Carlo estimate
+        // of the integral in the rendering equation
+        bsdf      = x.sample(r.direction.neg(), sampler.get_2d());
+        f         = bsdf.value;
+        pdf       = bsdf.pdf;
+        wi        = bsdf.wi;
+        cos_theta = std::abs(x.normal.dot(bsdf.wi)); // don't want negative since it means wi may point into geometry
+
+        // Skip invalid pdfs
+        if (pdf <= 0.0) {
+            break;
+        }
+
+        // Update beta with the "Monte Carlo weighting" of this bounce
+        beta = beta * f * (cos_theta / pdf);
+
+        // Throughput is zero, so all future contributions vanish
+        // We can end the path here
+        if (beta.approx(VEC3_ZERO)) {
+            break;
+        }
+
+        // Start the ray slightly forward do avoid intersection with current surface
+        r.origin = x.point + wi * EPSILON;
+        r.direction = wi;
+    }
+
+    return accum;
 }
