@@ -23,26 +23,28 @@ struct Bsdf {
 
     // For when we have an outgoing direction, and we want the BSDF to sample an incoming direction
     // and give a value for that chosen direction
-    virtual Bsdf_sample sample(
-        const Vec3& outgoing_direction, const Shape_intersection& intersection, const Vec2& sample) const = 0; 
+    virtual Bsdf_sample sample(const Vec3& wo, const Shape_intersection& intersection, const Vec2& sample) const = 0; 
 
     // For when we already know the incoming direction, we just want to know the value of the BSDF
     // given the in and out directions
-    virtual Vec3 value(
-        const Vec3& outgoing_direction, const Vec3& wi, const Shape_intersection& intersection) const = 0; 
+    virtual Vec3 value(const Vec3& wo, const Vec3& wi, const Shape_intersection& intersection) const = 0; 
 
     virtual ~Bsdf() = default;
 };
 
 struct Lambertian_bsdf : public Bsdf {
     Lambertian_bsdf(const Vec3& albedo) : m_albedo(albedo) {};
-
-    Bsdf_sample sample(
-        const Vec3& outgoing_direction, const Shape_intersection& intersection, const Vec2& sample) const;
-
-    Vec3 value(const Vec3& outgoing_direction, const Vec3& wi, const Shape_intersection& intersection) const; 
+    Bsdf_sample sample(const Vec3& wo, const Shape_intersection& intersection, const Vec2& sample) const;
+    Vec3 value(const Vec3& wo, const Vec3& wi, const Shape_intersection& intersection) const; 
 
     Vec3 m_albedo; 
+};
+
+
+struct Mirror_bsdf : public Bsdf {
+    Mirror_bsdf() {};
+    Bsdf_sample sample(const Vec3& wo, const Shape_intersection& intersection, const Vec2& sample) const;
+    Vec3 value(const Vec3& wo, const Vec3& wi, const Shape_intersection& intersection) const; 
 };
 
 #endif /* BSDF_HH */

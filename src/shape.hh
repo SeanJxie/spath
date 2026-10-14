@@ -17,12 +17,38 @@ const double INTERSECT_MAX_T = 1e4;
 struct Shape; // forward declare for Shape_intersection
 
 struct Shape_intersection {
+public:
     double t = INTERSECT_MAX_T;
     Vec3 point;
     Vec3 normal;
     bool normal_facing_out = true;
-    const Material* material; // just access-only. Integrator should not modify a material
-    const Shape* shape; // also access-only
+    Orthnormal_basis local_space;
+
+    Shape_intersection() {};
+
+    void set_material(const Material* material) {
+        m_material = material;
+    };
+
+    // Sample bsdf, stored in material
+    Bsdf_sample sample(const Vec3& wo, const Vec2& sample) const {
+        return m_material->sample(wo, *this, sample);
+    };
+
+    // Already have wo, wi, just compute the value, no need to sample a wi
+    Vec3 bsdf_value(const Vec3& wo, const Vec3& wi) const {
+        return m_material->value(wo, wi, *this);
+    }
+
+    Vec3 emitted() const {
+        return m_material->emitted();
+    }
+
+    Ray cast_ray_towards(const Vec3& target) const {
+        // Start slightly above surface to avoid potential self intersection
+        Vec3 origin = point + normal * EPSILON;
+        return Ray{origin, (target - origin).normalized()};
+    }
 
     void set_normal_orientation(const Vec3& ray_direction) {
         // Just check if the dot product of the ray is positive, which means the angle
@@ -30,23 +56,8 @@ struct Shape_intersection {
         normal_facing_out = normal.dot(ray_direction) > 0;
     }
 
-    // Uses the info it alread has to generate a bsdf sample
-    Bsdf_sample sample(const Vec3& outgoing_direction, const Vec2& sample) const {
-        return material->sample(outgoing_direction, *this, sample);
-    };
-
-    Vec3 bsdf_value(const Vec3& outgoing_direction, const Vec3& incoming_direction) const {
-        return material->value(outgoing_direction, incoming_direction, *this);
-    }
-
-    Ray cast_ray_towards(const Vec3& target) const {
-        // Start slightly above surface to avoid potential self intersection
-        Vec3 origin = point + normal * EPSILON;
-        return Ray{
-            origin,
-            (target - origin).normalized()
-        };
-    }
+private:
+    const Material* m_material; // just access-only. Should not modify a material
 };
 
 struct Shape_sample {
@@ -109,7 +120,8 @@ struct Shape {
 
         intersection.point = m_local_to_world(intersection.point);
         intersection.normal = (m_world_to_local.linear.transpose() * intersection.normal).normalized();
-        intersection.shape = this;
+        intersection.local_space = Orthnormal_basis(intersection.normal);
+        intersection.set_material(m_material.get());
 
         return true;
     }
@@ -131,7 +143,7 @@ struct Shape {
         m_material = std::move(material);
     }
 
-    const Material* get_material() {
+    const Material* get_material() const {
         return m_material.get();
     }
 

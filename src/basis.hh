@@ -5,6 +5,8 @@
 
 struct Orthnormal_basis {
 
+    Orthnormal_basis() {}
+
     // Construct basis from normal
     Orthnormal_basis(const Vec3& normal) : m_normal(normal) {
 

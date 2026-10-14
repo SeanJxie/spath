@@ -6,7 +6,7 @@ void Scene::add_shape(std::unique_ptr<Shape> shape) {
     int shape_index =  m_shapes.size() - 1;
     
     // Update light mask
-    if (m_shapes.back()->m_material->emitted_radiance(VEC3_ZERO) != VEC3_ZERO) {
+    if (m_shapes.back()->get_material()->emitted() != VEC3_ZERO) {
         m_light_indeces.push_back(shape_index);
     }
 

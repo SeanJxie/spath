@@ -6,18 +6,15 @@
 struct Material {
     virtual ~Material() = default;
     Bsdf_sample sample(
-        const Vec3& outgoing_direction, const Shape_intersection& intersection, const Vec2& sample
-    ) const {
-        return m_bsdf->sample(outgoing_direction, intersection, sample);
+        const Vec3& wo, const Shape_intersection& intersection, const Vec2& sample) const {
+        return m_bsdf->sample(wo, intersection, sample);
     }
 
-    Vec3 value(
-        const Vec3& outgoing_direction, const Vec3& wi, const Shape_intersection& intersection
-    ) const {
-        return m_bsdf->value(outgoing_direction, wi, intersection);
+    Vec3 value(const Vec3& wo, const Vec3& wi, const Shape_intersection& intersection) const {
+        return m_bsdf->value(wo, wi, intersection);
     }
 
-    virtual Vec3 emitted_radiance(const Vec3& outgoing_direction) const {
+    Vec3 emitted() const {
         return m_emitted_radiance;
     }
 

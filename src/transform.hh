@@ -12,6 +12,7 @@
 struct Transform {
     Mat3 linear;
     Vec3 offset;
+    
 
     // Combine tranforms
     // Given f(x)= Ax+b, g(x) = Cx+d, thus
@@ -32,10 +33,14 @@ struct Transform {
         return Ray{linear * r.origin + offset, linear * r.direction};
     }
     
+    Vec3 on_direction(const Vec3& d) const {
+        return linear * d;
+    }
+
     Transform inverse() const {
         return Transform{
             linear.inverse(), 
-            linear.inverse() * offset * -1.0
+            linear.inverse() * offset.neg()
         };
     };
 };
@@ -45,5 +50,7 @@ Transform scale_transform(const Vec3& s);
 // XYZ Tait-Bryan rotation, CCW, in degrees
 Transform rotate_transform(const Vec3& r);
 Transform translate_transform(const Vec3& t);
+
+Transform local_transform(const Vec3& local_normal);
 
 #endif /* TRANSFORM_HH */

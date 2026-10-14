@@ -29,7 +29,6 @@ bool Sphere::intersect_local(const Ray& ray, Shape_intersection& intersection) c
 
     intersection.t = root;
     intersection.point = ray.at(root);
-    intersection.material = m_material.get();
     intersection.normal = intersection.point;
 
     return true;
@@ -103,7 +102,6 @@ bool Triangle::intersect_local(const Ray& ray, Shape_intersection& intersection)
     intersection.t = t;
     intersection.point = ray.at(t);
     intersection.normal = normal;
-    intersection.material = m_material.get();
 
     return true;
 }
@@ -186,8 +184,6 @@ bool Box::intersect_local(const Ray& ray, Shape_intersection& intersection) cons
             intersection.normal = Vec3{normal_direction, 0.0, 0.0};
             if      (axis == 1) intersection.normal = Vec3{0.0, normal_direction, 0.0};
             else if (axis == 2) intersection.normal = Vec3{0.0, 0.0, normal_direction};
-
-            intersection.material = m_material.get();
 
             hit = true;
         }

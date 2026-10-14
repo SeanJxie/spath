@@ -64,10 +64,10 @@ Vec3 Path_integrator::li_recursive(const Ray& ray, const Scene& scene, Sampler& 
                     // HOWEVER, this PDF is expressed in terms of surface area density. We convert to solid angle density
 
                     pdf = pdf * (y.point - x.point).length_squared()
-                              / (y.normal.dot(shadow_ray.direction * -1.0));
+                              / (y.normal.dot(shadow_ray.direction.neg()));
 
-                    Vec3 le = light->m_material->emitted_radiance(shadow_ray.direction * -1.0);
-                    Vec3 value = x.bsdf_value(ray.direction * -1.0, shadow_ray.direction);
+                    Vec3 le = light->m_material->emitted();
+                    Vec3 value = x.bsdf_value(ray.direction.neg(), shadow_ray.direction);
 
                     // Angle between surface normal and light direction
                     double cos_theta_x = std::max(0.0, x.normal.dot(shadow_ray.direction));
@@ -99,7 +99,7 @@ Vec3 Path_integrator::li_recursive(const Ray& ray, const Scene& scene, Sampler& 
     // The L_e term before the integral
     Vec3 emitted_radiance = VEC3_ZERO;
     if (!m_use_nee || depth == 0) {
-        emitted_radiance = x.material->emitted_radiance(ray.direction * -1.0);
+        emitted_radiance = x.emitted();
     }
 
     return emitted_radiance + direct_radiance + indirect_radiance;
@@ -180,7 +180,7 @@ Vec3 Path_integrator::li_iterative(const Ray& ray, const Scene& scene, Sampler& 
 
                     pdf_light = pdf_light * dist * dist / cos_theta_light;
 
-                    le = light->m_material->emitted_radiance(r_shadow.direction.neg());
+                    le = light->get_material()->emitted();
                     f_nee = x.bsdf_value(r.direction.neg(), r_shadow.direction);
                     
                     // Now we construct the Monte Carlo estimator for direct lighting
@@ -202,7 +202,7 @@ Vec3 Path_integrator::li_iterative(const Ray& ray, const Scene& scene, Sampler& 
         //
         // And we do so if NEE hasn't already gone a step ahead and done it for us
         if (!m_use_nee || depth == 0) {
-            accum = accum + beta * x.material->emitted_radiance(ray.direction.neg());
+            accum = accum + beta * x.emitted();
         }
 
         // Assemble the data we need to assemble the Monte Carlo estimate
