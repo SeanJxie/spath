@@ -48,6 +48,7 @@ void parse_scene_and_render(const char* scene_filename, const char* preview_file
     renderer_settings.preview_filename = preview_filename;
     
     Vec3 camera_position;
+    Vec3 camera_target;
     double fov;
     double aperture_radius;
 
@@ -71,6 +72,8 @@ void parse_scene_and_render(const char* scene_filename, const char* preview_file
             scene_file >> renderer_settings.max_bounces;
         } else if (keyword == "CAMERA_POSITION") {
             scene_file >> camera_position.x >> camera_position.y >> camera_position.z;
+        } else if (keyword == "CAMERA_TARGET") {
+            scene_file >> camera_target.x >> camera_target.y >> camera_target.z;
         } else if (keyword == "CAMERA_FIELD_OF_VIEW") {
             scene_file >> fov;
         } else if (keyword == "CAMERA_APERTURE_RADIUS") {
@@ -141,7 +144,7 @@ void parse_scene_and_render(const char* scene_filename, const char* preview_file
     // tmp
     scene.m_bvh.save_to_disk("bvh.txt");
 
-    Camera camera(camera_position, image_width, image_height, fov, aperture_radius);
+    Camera camera(camera_position, camera_target, image_width, image_height, fov, aperture_radius);
     Renderer renderer(scene, camera, renderer_settings);
 
     renderer.render_slow(output_filename.c_str(), true);

@@ -50,7 +50,6 @@ Transform scale_transform(const Vec3& s);
 // XYZ Tait-Bryan rotation, CCW, in degrees
 Transform rotate_transform(const Vec3& r);
 Transform translate_transform(const Vec3& t);
-
-Transform local_transform(const Vec3& local_normal);
+Transform look_at_transform(const Vec3& position, const Vec3& target, const Vec3& up_world);
 
 #endif /* TRANSFORM_HH */

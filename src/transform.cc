@@ -68,3 +68,19 @@ Transform translate_transform(const Vec3& t) {
         Vec3{t.x, t.y, t.z}
     };
 }
+
+Transform look_at_transform(const Vec3& position, const Vec3& target, const Vec3& up_world) {
+    // Normally in graphics, the "look at" transform is a 4x4 matrix,
+    // but our translation is stored in a seperate vector
+
+    Vec3 forward = (target - position).normalized();
+    Vec3 right = up_world.cross(forward).normalized();
+    Vec3 up = forward.cross(right);
+    Mat3 rotation = Mat3{
+        right.x, up.x, forward.x,
+        right.y, up.y, forward.y,
+        right.z, up.z, forward.z
+    };
+
+    return Transform{rotation, position};
+}

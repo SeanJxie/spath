@@ -15,5 +15,6 @@ Ray Camera::cast_ray(unsigned int i, unsigned int j, const Vec2& sample) const {
 
     Ray ray_towards_pixel = Ray{Vec3{0, 0, 0}, pixel_sample.normalized()};
 
-    return ray_towards_pixel;
+    // Map to world space
+    return m_local_to_world(ray_towards_pixel);
 }
