@@ -22,12 +22,12 @@ def end(image_to_save):
     print("\nEnded preview. Render stopped (if incomplete). Preview saved.\n")
 
 try:
-    abc_input_file = sys.argv[1]
+    spath_input_file = sys.argv[1]
     image_width = 0
     image_height = 0
     image = np.zeros((image_height, image_width, 3))
     output_filename = "NO_NAME.png"
-    with open(abc_input_file, "r") as f:
+    with open(spath_input_file, "r") as f:
         for line in f.readlines():
             if line.strip() != "":
                 tokens = line.split()
@@ -42,8 +42,8 @@ try:
     last_modified = 0
     wrote_preview = False
 
-    # creates a separate process group for abc.exe so the signal.CTRL_BREAK_EVENT signal targets only that process
-    render_process = subprocess.Popen([".\\abc.exe", abc_input_file, PREVIEW_FILENAME],
+    # creates a separate process group for spath.exe so the signal.CTRL_BREAK_EVENT signal targets only that process
+    render_process = subprocess.Popen([".\\spath.exe", spath_input_file, PREVIEW_FILENAME],
         creationflags=subprocess.CREATE_NEW_PROCESS_GROUP
     )
 

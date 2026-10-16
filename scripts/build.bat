@@ -17,6 +17,6 @@ g++ ^
 .\src\matrix.cc ^
 .\src\transform.cc ^
 .\src\stb_image_write.cc ^
--o abc.exe ^
+-o spath.exe ^
 -O3 ^
 -std=c++17

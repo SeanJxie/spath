@@ -1,2 +1,2 @@
 call .\scripts\build.bat
-abc.exe
+spath.exe
