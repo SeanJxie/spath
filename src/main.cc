@@ -7,6 +7,36 @@
 #include "renderer.hh"
 #include "sample.hh"
 
+std::unique_ptr<Material> parse_material(std::ifstream& scene_file) {
+    std::string material;
+    scene_file >> material;
+
+    Vec3 albedo;
+    Vec3 reflectance;
+    Vec3 emission;
+
+    if (material == "DIFFUSE") {
+        scene_file >> albedo.x >> albedo.y >> albedo.z;
+        scene_file >> emission.x >> emission.y >> emission.z;
+        return std::make_unique<Diffuse_material>(albedo, emission);
+    }
+
+    if (material == "MIRROR") {
+        scene_file >> reflectance.x >> reflectance.y >> reflectance.z;
+        scene_file >> emission.x >> emission.y >> emission.z;
+        return std::make_unique<Mirror_material>(reflectance, emission);
+    }
+
+    if (material == "GLOSSY") {
+        scene_file >> albedo.x >> albedo.y >> albedo.z;
+        scene_file >> reflectance.x >> reflectance.y >> reflectance.z;
+        scene_file >> emission.x >> emission.y >> emission.z;
+        return std::make_unique<Glossy_material>(albedo, reflectance, emission);
+    }
+    
+    return nullptr;
+}
+
 void parse_scene_and_render(const char* scene_filename, const char* preview_filename) {
 
     std::cout << std::endl <<"[PARSE SCENE] " << scene_filename << std::endl;
@@ -32,8 +62,6 @@ void parse_scene_and_render(const char* scene_filename, const char* preview_file
 
     std::vector<std::unique_ptr<Material>> materials;
 
-    // Uniform_sampler sampler(6767);
-
     while (scene_file >> keyword) {
         if (keyword == "IMAGE_DIMENSIONS") {
             scene_file >> image_width >> image_height;
@@ -51,16 +79,14 @@ void parse_scene_and_render(const char* scene_filename, const char* preview_file
             scene_file >> use_bvh;
         } else if (keyword == "SPHERE") {
             Vec3 position;
-            Vec3 colour;
-            Vec3 emission;
             double radius;
+            
             scene_file >> position.x >> position.y >> position.z >> radius;
-            scene_file >> colour.x >> colour.y >> colour.z;
-            scene_file >> emission.x >> emission.y >> emission.z;
+
             auto sphere = std::make_unique<Sphere>(position, radius);
-            auto material = std::make_unique<Diffuse_material>(colour, emission);
-            sphere->set_material(std::move(material));
+            sphere->set_material(parse_material(scene_file));
             scene.add_shape(std::move(sphere));
+
         } else if (keyword == "TRIANGLE") {
             Vec3 vertex_1, vertex_2, vertex_3;
             Vec3 colour;
@@ -69,13 +95,11 @@ void parse_scene_and_render(const char* scene_filename, const char* preview_file
             scene_file >> vertex_1.x >> vertex_1.y >> vertex_1.z;
             scene_file >> vertex_2.x >> vertex_2.y >> vertex_2.z;
             scene_file >> vertex_3.x >> vertex_3.y >> vertex_3.z;
-            scene_file >> colour.x >> colour.y >> colour.z;
-            scene_file >> emission.x >> emission.y >> emission.z;
 
             auto triangle = std::make_unique<Triangle>(vertex_1, vertex_2, vertex_3);
-            auto material = std::make_unique<Diffuse_material>(colour, emission);
-            triangle->set_material(std::move(material));
+            triangle->set_material(parse_material(scene_file));
             scene.add_shape(std::move(triangle));
+
         } else if (keyword == "BOX") {
             Vec3 min, max;
             Vec3 rotation;
@@ -85,13 +109,11 @@ void parse_scene_and_render(const char* scene_filename, const char* preview_file
             scene_file >> min.x >> min.y >> min.z;
             scene_file >> max.x >> max.y >> max.z;
             scene_file >> rotation.x >> rotation.y >> rotation.z;
-            scene_file >> colour.x >> colour.y >> colour.z;
-            scene_file >> emission.x >> emission.y >> emission.z;
 
             auto box = std::make_unique<Box>(min, max, rotation);
-            auto material = std::make_unique<Diffuse_material>(colour, emission);
-            box->set_material(std::move(material));
+            box->set_material(parse_material(scene_file));
             scene.add_shape(std::move(box));
+
         } else if (keyword == "OUTPUT_FILE") {
             scene_file >> output_filename;
         } else if (keyword == "USE_NEXT_EVENT_ESTIMATION") {

@@ -26,6 +26,10 @@ public:
 
     Shape_intersection() {};
 
+    const Material* get_material() const {
+        return m_material;
+    };
+
     void set_material(const Material* material) {
         m_material = material;
     };

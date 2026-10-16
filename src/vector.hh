@@ -86,9 +86,9 @@ struct Vec3 {
         };
     }
 
-    // Vec3 reflect(Vec3 normal) const {
-    //     return *this - normal * 2.0 * this->dot(normal);
-    // }
+    Vec3 reflect(Vec3 normal) const {
+        return *this - normal * 2.0 * this->dot(normal);
+    }
 };
 
 const Vec3 VEC3_ZERO = Vec3{0.0, 0.0, 0.0};

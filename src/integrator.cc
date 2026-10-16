@@ -119,6 +119,7 @@ Vec3 Path_integrator::li_iterative(const Ray& ray, const Scene& scene, Sampler& 
 
     Vec3 accum = VEC3_ZERO; // accumulated radiance (the output)
     Vec3 beta = VEC3_ONE;   // accumulated throughput
+    bool previous_bounce_is_delta = false;
 
     // For BSDF estimator
     Bsdf_sample bsdf;
@@ -144,6 +145,8 @@ Vec3 Path_integrator::li_iterative(const Ray& ray, const Scene& scene, Sampler& 
         // Check for intersection with the scene
         if (!scene.intersect(r, x)) {
             // Didn't hit, so end of the current rays life
+            double blue_weight = 0.5 * (r.direction.y + 1.0);
+            accum = accum + beta * (Vec3{0.5, 0.7, 1.0} * blue_weight + Vec3{1.0, 1.0, 1.0} * (1.0 - blue_weight));
             break;
         }
 
@@ -153,7 +156,10 @@ Vec3 Path_integrator::li_iterative(const Ray& ray, const Scene& scene, Sampler& 
         // 
         // We directly sample a light instead of relying on the BSDF sample
         // to do so by chance
-        if (m_use_nee && scene.m_num_lights > 0) {
+        //
+        // We also don't do NEE on delta distributions since incoming rays
+        // only can ever bounce in one way (i.e. reflect perfectly)
+        if (m_use_nee && scene.m_num_lights > 0 && !x.get_material()->only_delta) {
 
             // Pick a random light, sample it, then cast a ray 
             // from the current intersection to that sampled point
@@ -201,7 +207,7 @@ Vec3 Path_integrator::li_iterative(const Ray& ray, const Scene& scene, Sampler& 
         // can reflect the light of another strong light source)
         //
         // And we do so if NEE hasn't already gone a step ahead and done it for us
-        if (!m_use_nee || depth == 0) {
+        if (!m_use_nee || depth == 0 || previous_bounce_is_delta) {
             accum = accum + beta * x.emitted();
         }
 
@@ -226,6 +232,8 @@ Vec3 Path_integrator::li_iterative(const Ray& ray, const Scene& scene, Sampler& 
         if (beta.approx(VEC3_ZERO)) {
             break;
         }
+
+        previous_bounce_is_delta = bsdf.uses_delta_distribution;
 
         // Start the ray slightly forward do avoid intersection with current surface
         r.origin = x.point + wi * EPSILON;
