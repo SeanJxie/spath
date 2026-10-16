@@ -5,6 +5,8 @@ Several techniques are used to increase speed and quality of the process:
 - A Bounding Volume Heiarchy (BVH) is used to accelerate ray-shape intersections.
 
 - Importance sampling is used to decrease variance in the Monte Carlo estimate.
-    - For Lambertians, cosine-weighted hemisphere sampling is used.
+    - For Lambertian BSDF, cosine-weighted hemisphere sampling is used.
+    - Next event estimation for light source importance sampling.
 
 - Subpixel sampling with multiple samples per pixel for anti-aliasing.
+
