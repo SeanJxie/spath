@@ -15,6 +15,7 @@ struct Renderer_settings {
     int samples_per_pixel;
     int max_bounces;
     bool use_nee;
+    bool use_basic_environment_light;
     const char* preview_filename;
 };
 

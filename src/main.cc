@@ -51,6 +51,7 @@ void parse_scene_and_render(const char* scene_filename, const char* preview_file
     Vec3 camera_target;
     double fov;
     double aperture_radius;
+    Vec3 point_on_focus_plane;
 
     bool use_bvh;
 
@@ -74,10 +75,14 @@ void parse_scene_and_render(const char* scene_filename, const char* preview_file
             scene_file >> camera_position.x >> camera_position.y >> camera_position.z;
         } else if (keyword == "CAMERA_TARGET") {
             scene_file >> camera_target.x >> camera_target.y >> camera_target.z;
+        } else if (keyword == "CAMERA_FOCUS_AT") {
+            scene_file >> point_on_focus_plane.x >> point_on_focus_plane.y >> point_on_focus_plane.z;
         } else if (keyword == "CAMERA_FIELD_OF_VIEW") {
             scene_file >> fov;
         } else if (keyword == "CAMERA_APERTURE_RADIUS") {
             scene_file >> aperture_radius;
+        } else if (keyword == "USE_BASIC_ENVIRONMENT_LIGHT") {
+            scene_file >> renderer_settings.use_basic_environment_light;
         } else if (keyword == "USE_BVH_ACCELERATION") {
             scene_file >> use_bvh;
         } else if (keyword == "SPHERE") {
@@ -132,6 +137,7 @@ void parse_scene_and_render(const char* scene_filename, const char* preview_file
               << "\tMaximum ray bounces:       " << renderer_settings.max_bounces << std::endl
               << "\tUse next event estimation: " << (renderer_settings.use_nee ? "yes" : "no") << std::endl
               << "\tUse BVH acceleration:      " << (use_bvh ? "yes" : "no") << std::endl
+              << "\tUse environment light:     " << (renderer_settings.use_basic_environment_light ? "yes" : "no") << std::endl
               << "\tNumber of shapes:          " << scene.m_shapes.size() << std::endl
               << "\tPreview buffer file:       " << renderer_settings.preview_filename << std::endl;
 
@@ -144,7 +150,9 @@ void parse_scene_and_render(const char* scene_filename, const char* preview_file
     // tmp
     scene.m_bvh.save_to_disk("bvh.txt");
 
-    Camera camera(camera_position, camera_target, image_width, image_height, fov, aperture_radius);
+    // tmp: for quality of life, just compute distance to a point on the focal plane
+    double focus_distance = (point_on_focus_plane - camera_position).length();
+    Camera camera(camera_position, camera_target, image_width, image_height, fov, aperture_radius, focus_distance);
     Renderer renderer(scene, camera, renderer_settings);
 
     renderer.render_slow(output_filename.c_str(), true);

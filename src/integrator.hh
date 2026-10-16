@@ -8,7 +8,8 @@
 #include "bsdf.hh"
 
 struct Path_integrator {
-    Path_integrator(int max_bounces, bool use_nee) : m_max_bounces(max_bounces), m_use_nee(use_nee) {};
+    Path_integrator(int max_bounces, bool use_nee, bool use_basic_environment_light) 
+        : m_max_bounces(max_bounces), m_use_nee(use_nee), m_use_basic_environment_light(use_basic_environment_light) {};
 
     // When we ask for "L_i(ray)" (incident/incoming radiance), we mean what is the radiance travelling
     // towards the origin of the ray from the direction the ray's pointing?
@@ -22,6 +23,7 @@ struct Path_integrator {
 
     int m_max_bounces;
     bool m_use_nee = true;
+    bool m_use_basic_environment_light = false;
 };
 
 #endif /* INTEGRATOR_HH */
