@@ -1,28 +1,26 @@
 #include "bvh.hh"
-#include <algorithm>
 
-void Bvh::build(const std::vector<std::unique_ptr<Shape>>& shapes) {
+void Bvh::build(unsigned int num_primitives, const aabb_function& primitive_aabb) {
 
-    if (shapes.empty()) {
+    if (num_primitives == 0) {
         return;
     }
 
-    // Populate our shape lookup table with "non owning access" to raw Shape pointers
-    for (const std::unique_ptr<Shape>& shape : shapes) {
-        m_shape_lookup.push_back(shape.get());
+    for (int i = 0; i < num_primitives; ++i) {
+        m_primitive_lookup.push_back(i);
     }
 
-    build_node(0, m_shape_lookup.size(), 0);
+    build_node(0, m_primitive_lookup.size(), 0, primitive_aabb);
 }
 
-int Bvh::build_node(int range_start, int range_size, int depth) {
+int Bvh::build_node(int range_start, int range_size, int depth, const aabb_function& primitive_aabb) {
     // Top-down construction of binary BVH
 
     // Construct root bounding box that enclose all objects in our range
-    Aabb root_bounding_box = m_shape_lookup[range_start]->get_bounding_box();
+    Aabb root_bounding_box = primitive_aabb(m_primitive_lookup[range_start]);
 
     for (int i = range_start + 1; i < range_start + range_size; ++i) {
-        root_bounding_box = root_bounding_box + m_shape_lookup[i]->get_bounding_box();
+        root_bounding_box = root_bounding_box + primitive_aabb(m_primitive_lookup[i]);
     }
 
     // Create and add the current node to m_node_lookup
@@ -66,9 +64,11 @@ int Bvh::build_node(int range_start, int range_size, int depth) {
         axis = 2;
     }
 
-    auto comparison_function = [axis](const Shape* a, const Shape* b) {
-        Vec3 centroid_a = a->get_bounding_box().get_centroid();
-        Vec3 centroid_b = b->get_bounding_box().get_centroid();
+    // a, b are indices to the actual primitive indices, not indices of
+    // m_node_lookup
+    auto comparison_function = [axis, primitive_aabb](unsigned int a, unsigned int b) {
+        Vec3 centroid_a = primitive_aabb(a).get_centroid();
+        Vec3 centroid_b = primitive_aabb(b).get_centroid();
 
         if (axis == 0) return centroid_a.x < centroid_b.x;
         if (axis == 1) return centroid_a.y < centroid_b.y;
@@ -81,7 +81,7 @@ int Bvh::build_node(int range_start, int range_size, int depth) {
     // the middle middle element (along the chosen axis)
 
     int middle = range_size / 2;
-    auto start_iterator = m_shape_lookup.begin() + range_start;
+    auto start_iterator = m_primitive_lookup.begin() + range_start;
 
     std::nth_element(
         start_iterator, 
@@ -91,8 +91,8 @@ int Bvh::build_node(int range_start, int range_size, int depth) {
     );
 
     // Build left and right children
-    int left_index = build_node(range_start, middle, depth + 1);
-    int right_index = build_node(range_start + middle, range_size - middle, depth + 1);
+    int left_index = build_node(range_start, middle, depth + 1, primitive_aabb);
+    int right_index = build_node(range_start + middle, range_size - middle, depth + 1, primitive_aabb);
 
     m_node_lookup[node_index].left = left_index;
     m_node_lookup[node_index].right = right_index;
@@ -101,7 +101,9 @@ int Bvh::build_node(int range_start, int range_size, int depth) {
 }
 
 // DFS traversal of BVH
-bool Bvh::intersect(const Ray& ray, Shape_intersection& intersection, int root_index) const {
+bool Bvh::intersect(const Ray& ray, int root_index, int& primitive_index, double& t, 
+                    const intersect_function& primitive_intersect) const 
+    {
 
     if (m_node_lookup.empty()) {
         return false;
@@ -109,8 +111,8 @@ bool Bvh::intersect(const Ray& ray, Shape_intersection& intersection, int root_i
 
     const bvh_node& current = m_node_lookup[root_index];
 
-    // Missed the whole darn box
-    if (!current.bounding_box.intersect(ray)) {
+    // Missed the whole darn box (within bounds)
+    if (!current.bounding_box.intersect(ray, t)) {
         return false;
     }
 
@@ -118,14 +120,17 @@ bool Bvh::intersect(const Ray& ray, Shape_intersection& intersection, int root_i
         // A leaf may not contain only one shape, so we do our 
         // regular "brute force" closest-intersection check on the shapes inside the leaf
 
-        double closest_t = intersection.t;
-        Shape_intersection tmp;
+        double tmp_t;
         bool hit = false;
+        int i_primitive;
 
         for (int i = current.range_start; i < current.range_start + current.range_size; ++i) {
+            i_primitive = m_primitive_lookup[i];
+
             // By the end, intersection should store the closest hit t
-            if (m_shape_lookup[i]->intersect(ray, tmp) && tmp.t < intersection.t) {
-                intersection = tmp;
+            if (primitive_intersect(i_primitive, ray, tmp_t) && tmp_t > INTERSECT_MIN_T && tmp_t < t) {
+                t = tmp_t;
+                primitive_index = i_primitive;
                 hit = true;
             }
         }
@@ -134,8 +139,9 @@ bool Bvh::intersect(const Ray& ray, Shape_intersection& intersection, int root_i
     }
 
     // DFS since we want to get to a potential shape intersection as soon as possible
-    bool hit_left = intersect(ray, intersection, current.left);
-    bool hit_right = intersect(ray, intersection, current.right);
+    // a potential quick optimization is to enter the closer child first
+    bool hit_left = intersect(ray, current.left, primitive_index, t, primitive_intersect);
+    bool hit_right = intersect(ray, current.right, primitive_index, t, primitive_intersect);
 
     return hit_left || hit_right;
 }

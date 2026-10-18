@@ -16,7 +16,7 @@ struct Aabb {
         };
     }
 
-    bool intersect(const Ray& ray) const;
+    bool intersect(const Ray& ray, double max_t) const;
 
     Vec3 get_centroid() const;
 };

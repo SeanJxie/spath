@@ -5,11 +5,11 @@ Aabb Sphere::get_bounding_box_local() const {
     return Aabb{corner * -1.0, corner};
 }
 
-bool Sphere::intersect_local(const Ray& ray, Shape_intersection& intersection) const {
+bool Sphere::intersect_t_local(const Ray& r, double& t) const {
     // We're in local space here with sphere x^2+y^2+z^2=1
-    double a = ray.direction.length_squared();
-    double b = 2.0 * ray.origin.dot(ray.direction);
-    double c = ray.origin.length_squared() - 1.0;
+    double a = r.direction.length_squared();
+    double b = 2.0 * r.origin.dot(r.direction);
+    double c = r.origin.length_squared() - 1.0;
     double d = b * b - 4.0 * a * c;
 
     if (d < 0.0) {
@@ -27,11 +27,22 @@ bool Sphere::intersect_local(const Ray& ray, Shape_intersection& intersection) c
         }
     }
 
-    intersection.t = root;
-    intersection.point = ray.at(root);
-    intersection.normal = intersection.point;
+    t = root;
 
     return true;
+}
+
+bool Sphere::intersect_local(const Ray& r, Shape_intersection& intersection) const {
+    double root;
+
+    if (intersect_t_local(r, root)) {
+        intersection.t = root;
+        intersection.point = r.at(root);
+        intersection.normal = intersection.point;
+        return true;
+    } 
+
+    return false;
 }
 
 Shape_sample Sphere::sample_surface_local(const Vec2& sample) const {
@@ -50,7 +61,7 @@ Aabb Triangle::get_bounding_box_local() const {
     return Aabb{min, max};
 }
 
-bool Triangle::intersect_local(const Ray& ray, Shape_intersection& intersection) const {
+bool Triangle::intersect_t_local(const Ray& r, double& t) const {
     // In general for vertices A, B, C, a point P on the triangle has Barycentric form 
     //     P = (A(1-u-v) + Bu + Cv)
     // But we're in local coordinates (CCW) with A=(0,0,0), B=(0,1,0), C=(1,0,0), so
@@ -69,23 +80,22 @@ bool Triangle::intersect_local(const Ray& ray, Shape_intersection& intersection)
     // From (3), we get t = - O.z / D.z. Then (1) and (2) are immediately solved.
 
     // Parallel rays travelling in the z-plane
-    if (std::abs(ray.direction.z) < EPSILON) {
+    if (std::abs(r.direction.z) < EPSILON) {
         return false;
     }
 
-    double t = -ray.origin.z / ray.direction.z;
+    t = -r.origin.z / r.direction.z;
 
     // Outisde of range, don't need to proceed
     if (INVALID_T(t)) {
         return false;
     }
 
-    double u = ray.origin.y + ray.direction.y * t;
-    double v = ray.origin.x + ray.direction.x * t;
-    Vec3 normal = Vec3{0.0, 0.0, -1.0};
+    double u = r.origin.y + r.direction.y * t;
+    double v = r.origin.x + r.direction.x * t;
 
     // Backface cull
-    if (normal.dot(ray.direction) > 0.0) {
+    if (Vec3{0.0, 0.0, -1.0}.dot(r.direction) > 0.0) {
         return false;
     }
 
@@ -99,11 +109,20 @@ bool Triangle::intersect_local(const Ray& ray, Shape_intersection& intersection)
         return false;
     }
 
-    intersection.t = t;
-    intersection.point = ray.at(t);
-    intersection.normal = normal;
-
     return true;
+}
+
+bool Triangle::intersect_local(const Ray& r, Shape_intersection& intersection) const {
+    double t;
+
+    if (intersect_t_local(r, t)) {
+        intersection.t = t;
+        intersection.point = r.at(t);
+        intersection.normal = Vec3{0.0, 0.0, -1.0};
+        return true;
+    }
+
+    return false;
 }
 
 Shape_sample Triangle::sample_surface_local(const Vec2& sample) const {
@@ -117,6 +136,60 @@ Shape_sample Triangle::sample_surface_local(const Vec2& sample) const {
 
 Aabb Box::get_bounding_box_local() const {
     return Aabb{Vec3{0.0, 0.0, 0.0}, Vec3{1.0, 1.0, 1.0}};
+}
+
+bool Box::intersect_t_local(const Ray& r, double &t) const {
+    // For this, we just copy intersect_local, since the return logic
+    // gets a little messy
+    
+    double q, r_;    
+    double closest_t = INTERSECT_MAX_T;
+    bool hit = false;
+
+    for (int axis = 0; axis < 3; ++axis) {
+        // Check that ray is not parallel to the axis-plane
+        double              direction_axis_component = r.direction.x;
+        if      (axis == 1) direction_axis_component = r.direction.y;
+        else if (axis == 2) direction_axis_component = r.direction.z;
+        
+        if (std::abs(direction_axis_component) < EPSILON) {
+            continue;
+        }
+
+        // Compute t for the axis = 0 face
+        double              origin_axis_component = r.origin.x;
+        if      (axis == 1) origin_axis_component = r.origin.y;
+        else if (axis == 2) origin_axis_component = r.origin.z;
+        
+        // Compute intersection for both faces of the axis
+        for (int face = 0; face < 2; ++face) {
+            t = (static_cast<double>(face) - origin_axis_component) / direction_axis_component;
+            if (INVALID_T(t) || t >= closest_t) {
+                continue;
+            }
+
+            // Technically we can compute q first, check it,
+            // then compute r, to save some potentially redundant operations.
+            q = r.origin.y + r.direction.y * t;
+            r_ = r.origin.z + r.direction.z * t;
+            if (axis == 1) {
+                q = r.origin.x + r.direction.x * t;
+                r_ = r.origin.z + r.direction.z * t;
+            } else if (axis == 2) {
+                q = r.origin.x + r.direction.x * t;
+                r_ = r.origin.y + r.direction.y * t;
+            }
+            // Check if 0 < p, q < 1 (with small leeway for imprecision)
+            if (q < -EPSILON || q - 1.0 > EPSILON || r_ < -EPSILON || r_ - 1.0 > EPSILON ) {
+                continue;
+            }
+
+            closest_t = t;
+            hit = true;
+        }
+    }
+
+    return hit;
 }
 
 bool Box::intersect_local(const Ray& ray, Shape_intersection& intersection) const {

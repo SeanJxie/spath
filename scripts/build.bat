@@ -16,6 +16,7 @@ g++ ^
 .\src\material.cc ^
 .\src\matrix.cc ^
 .\src\transform.cc ^
+.\src\parse.cc ^
 .\src\stb_image_write.cc ^
 -o spath.exe ^
 -O3 ^

@@ -9,9 +9,6 @@
 #include "material.hh"
 #include "transform.hh"
 
-const double INTERSECT_MIN_T = EPSILON;
-const double INTERSECT_MAX_T = 1e4;
-
 #define INVALID_T(t) (t < INTERSECT_MIN_T || t > INTERSECT_MAX_T)
 
 struct Shape; // forward declare for Shape_intersection
@@ -111,6 +108,11 @@ struct Shape {
         return Aabb{world_box_min, world_box_max};
     }
 
+    bool intersect_t(const Ray& ray, double& t) const {
+        Ray local_ray = m_world_to_local(ray);
+        return intersect_t_local(local_ray, t);
+    }
+
     bool intersect(const Ray& ray, Shape_intersection& intersection) const {
         // Given intersect_local, all we need to do in general is 
         // map r to local space, find intersection in clean local space,
@@ -152,6 +154,9 @@ struct Shape {
     }
 
     virtual Aabb get_bounding_box_local() const = 0;
+    // No need for a local variant, so we can call this directly
+    // the parameter t is invariant under affine transformation
+    virtual bool intersect_t_local(const Ray& r, double& t) const = 0;
     virtual bool intersect_local(const Ray& r, Shape_intersection& intersection) const = 0;
     virtual Shape_sample sample_surface_local(const Vec2& sample) const = 0;
 
@@ -176,6 +181,7 @@ struct Sphere : public Shape {
     };
 
     Aabb get_bounding_box_local() const;
+    bool intersect_t_local(const Ray& r, double& t) const;
     bool intersect_local(const Ray& r, Shape_intersection& intersection) const;
     Shape_sample sample_surface_local(const Vec2& sample) const;
 };
@@ -204,6 +210,7 @@ struct Triangle : public Shape {
     };
 
     Aabb get_bounding_box_local() const;
+    bool intersect_t_local(const Ray& r, double& t) const;
     bool intersect_local(const Ray& r, Shape_intersection& intersection) const;
     Shape_sample sample_surface_local(const Vec2& sample) const; // front face
 };
@@ -221,6 +228,7 @@ struct Box : public Shape {
     }
 
     Aabb get_bounding_box_local() const;
+    bool intersect_t_local(const Ray& r, double& t) const;
     bool intersect_local(const Ray& r, Shape_intersection& intersection) const;
     Shape_sample sample_surface_local(const Vec2& sample) const;
 

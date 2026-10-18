@@ -5,10 +5,20 @@
 #include <vector>
 #include <iostream>
 #include <fstream>
+#include <functional>
+#include <algorithm>
 
 #include "shape.hh"
 
 const int BVH_LEAF_SIZE_MAX = 1;
+
+// For construction: given primitive at index i, return bounding box
+using aabb_function = std::function<Aabb(unsigned int i)>;
+
+// For traversal: given primitive at index i, ray r, output true/false 
+// for intersection and write t to output
+using intersect_function = std::function<bool(unsigned int i, const Ray& r, double& t)>;
+
 
 // Work with indeces pointing at elements in m_shape_lookup of Bvh
 struct bvh_node {
@@ -33,14 +43,24 @@ struct bvh_node {
 
 // Binary BVH 
 struct Bvh {
-    void build(const std::vector<std::unique_ptr<Shape>>& shapes);
-    int build_node(int range_start, int range_size, int depth);
+public:
+    void build(unsigned int num_primitives, const aabb_function& primitive_aabb);
 
-    bool intersect(const Ray& ray, Shape_intersection& intersection, int root_index) const;
+    // t should default to INTERSECT_MAX_T
+    bool intersect(const Ray& ray, int root_index, int& primitive_index, double& t, 
+                   const intersect_function& primitive_intersect) const;
 
     void save_to_disk(const char* filename) const;
 
-    std::vector<const Shape*> m_shape_lookup;
+private:
+    int build_node(int range_start, int range_size, int depth, const aabb_function& primitive_aabb);
+
+    // Store indices to an array the caller owns
+    // So we don't need to know what's actually at those
+    // indices, so long as the caller passes in the correct
+    // aabb_function and intersection_function (which both take
+    // these indices as input)
+    std::vector<unsigned int> m_primitive_lookup;
 
     // Root at 0
     std::vector<bvh_node> m_node_lookup;

@@ -20,6 +20,11 @@ struct Scene {
 
     const Shape* random_light(double sample) const;
 
+    // This is constant unlike our intersection_function (see Scene::intersect)
+    aabb_function m_aabb_callback = [this](unsigned int i) {
+        return m_shapes[i]->get_bounding_box();
+    };
+
     bool m_use_acceleration_structure = true;
     std::vector<std::unique_ptr<Shape>> m_shapes;
     std::vector<int> m_light_indeces;
