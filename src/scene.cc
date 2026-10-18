@@ -14,7 +14,12 @@ void Scene::add_shape(std::unique_ptr<Shape> shape) {
 }
 
 void Scene::build() {
-    m_bvh.build(m_shapes.size(), m_aabb_callback);
+    // This is constant unlike our intersection_function (see Scene::intersect)
+    aabb_function aabb_callback = [this](unsigned int i) {
+        return m_shapes[i]->get_bounding_box();
+    };
+
+    m_bvh.build(m_shapes.size(), aabb_callback);
 }
 
 bool Scene::intersect(const Ray& ray, Shape_intersection& intersection) const {

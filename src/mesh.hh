@@ -2,15 +2,59 @@
 #define MESH_HH
 
 #include "shape.hh"
+#include "bvh.hh"
 
-struct Mesh_triangle {
+// These are triangles for now (and maybe for ever)
+struct Mesh_primitive {
     unsigned int i1, i2, i3; // CCW winding order
 };
 
 struct Mesh : public Shape {
-    void add_triangle();
+    Mesh(const char* obj_filename, const Vec3& position, const Vec3& scale, const Vec3& rotation) {
+        // The "local space" of a mesh is just the original
+        // set of coordinates in the OBJ file
+        
+        // Apply transforms
+        m_local_to_world = translate_transform(position) *
+                           scale_transform(scale) * 
+                           rotate_transform(rotation);
 
-    std::vector<std::unique_ptr<Vec3>> m_vertex_lookup;
+        m_world_to_local = m_local_to_world.inverse();
+
+        // Add all the triangles to this mesh
+        // surface area is accumulated inside
+        load_from_obj(obj_filename);
+
+        aabb_function aabb_callback = [this](unsigned int i) {
+            return primitive_get_aabb(i);
+        };
+
+        m_bvh.build(m_num_primitives, aabb_callback);
+    };
+
+    intersect_function m_primitive_intersect_callback = [this](unsigned int i, const Ray& r, double& t) {
+        return primitive_intersect(i, r, t);
+    };
+
+    Aabb get_bounding_box_local() const;
+    bool intersect_t_local(const Ray& r, double& t) const;
+    bool intersect_local(const Ray& r, Shape_intersection& intersection) const;
+    Shape_sample sample_surface_local(const Vec2& sample) const;
+
+    void load_from_obj(const char* filename);
+
+    // Functions that operate on Mesh_primitives
+    // These COULD be defined as method of Mesh_primitive,
+    // but I want Mesh_primitive to remain strictly data
+    Aabb primitive_get_aabb(unsigned int i) const;
+    bool primitive_intersect(unsigned int i, const Ray& r, double& t) const;
+
+    Bvh m_bvh; // owns its own BVH, operating over m_primitives
+    std::vector<Mesh_primitive> m_primitives;
+    std::vector<Vec3> m_primitive_normals;
+    std::vector<Vec3> m_vertex_normals;
+    std::vector<Vec3> m_vertex_lookup;
+    int m_num_primitives = 0;
 };
 
 #endif /* MESH_HH */

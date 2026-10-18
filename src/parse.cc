@@ -49,6 +49,7 @@ void parse_scene_and_render(const char* scene_filename, const char* preview_file
     bool use_bvh;
 
     std::string output_filename;
+    std::string obj_filename;
 
     Scene scene;
 
@@ -76,7 +77,7 @@ void parse_scene_and_render(const char* scene_filename, const char* preview_file
             scene_file >> aperture_radius;
         } else if (keyword == "USE_BASIC_ENVIRONMENT_LIGHT") {
             scene_file >> renderer_settings.use_basic_environment_light;
-        } else if (keyword == "USE_BVH_ACCELERATION") {
+        } else if (keyword == "USE_BVH_ACCELERATION") { // only true for scene level BVH, not mesh level
             scene_file >> use_bvh;
         } else if (keyword == "SPHERE") {
             Vec3 position;
@@ -115,7 +116,21 @@ void parse_scene_and_render(const char* scene_filename, const char* preview_file
             box->set_material(parse_material(scene_file));
             scene.add_shape(std::move(box));
 
-        } else if (keyword == "OUTPUT_FILE") {
+        } else if (keyword == "MESH") {
+            Vec3 position;
+            Vec3 scale;
+            Vec3 rotation;
+
+            scene_file >> obj_filename;
+            scene_file >> position.x >> position.y >> position.z;
+            scene_file >> scale.x >> scale.y >> scale.z;
+            scene_file >> rotation.x >> rotation.y >> rotation.z;
+
+            auto mesh = std::make_unique<Mesh>(obj_filename.c_str(), position, scale, rotation);
+            mesh->set_material(parse_material(scene_file));
+            scene.add_shape(std::move(mesh));
+
+        }else if (keyword == "OUTPUT_FILE") {
             scene_file >> output_filename;
         } else if (keyword == "USE_NEXT_EVENT_ESTIMATION") {
             scene_file >> renderer_settings.use_nee;
