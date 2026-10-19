@@ -1,12 +1,17 @@
 #ifndef MESH_HH
 #define MESH_HH
 
+#include <sstream>
+
 #include "shape.hh"
 #include "bvh.hh"
 
 // These are triangles for now (and maybe for ever)
 struct Mesh_primitive {
-    unsigned int i1, i2, i3; // CCW winding order
+    // CCW winding
+    unsigned int iv1, iv2, iv3; // vertex coordinates
+    unsigned int in1, in2, in3; // vertex normal
+    unsigned int it1, it2, it3; // vertex texture
 };
 
 struct Mesh : public Shape {
@@ -56,5 +61,7 @@ struct Mesh : public Shape {
     std::vector<Vec3> m_vertex_lookup;
     int m_num_primitives = 0;
 };
+
+std::vector<unsigned int> parse_vertex_data(std::string v);
 
 #endif /* MESH_HH */

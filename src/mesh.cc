@@ -2,9 +2,9 @@
 
 Aabb Mesh::primitive_get_aabb(unsigned int i) const {
     const Mesh_primitive& p = m_primitives[i];
-    const Vec3& v1 = m_vertex_lookup[p.i1];
-    const Vec3& v2 = m_vertex_lookup[p.i2];
-    const Vec3& v3 = m_vertex_lookup[p.i3];
+    const Vec3& v1 = m_vertex_lookup[p.iv1];
+    const Vec3& v2 = m_vertex_lookup[p.iv2];
+    const Vec3& v3 = m_vertex_lookup[p.iv3];
 
     Vec3 min = {
         std::min({v1.x, v2.x, v3.x}),
@@ -25,9 +25,9 @@ bool Mesh::primitive_intersect(unsigned int i, const Ray& r, double& t) const {
     // https://en.wikipedia.org/wiki/M%C3%B6ller%E2%80%93Trumbore_intersection_algorithm
     const Mesh_primitive& p = m_primitives[i];
 
-    const Vec3& v1 = m_vertex_lookup[p.i1];
-    const Vec3& v2 = m_vertex_lookup[p.i2];
-    const Vec3& v3 = m_vertex_lookup[p.i3];
+    const Vec3& v1 = m_vertex_lookup[p.iv1];
+    const Vec3& v2 = m_vertex_lookup[p.iv2];
+    const Vec3& v3 = m_vertex_lookup[p.iv3];
 
     Vec3 e1 = v2 - v1;
     Vec3 e2 = v3 - v1;
@@ -66,12 +66,29 @@ bool Mesh::primitive_intersect(unsigned int i, const Ray& r, double& t) const {
     return true;
 }
 
+std::vector<unsigned int> parse_vertex_data(std::string v) {
+    std::vector<unsigned int> data;
+    std::stringstream s(v);
+    std::string token;
+
+    while (std::getline(s, token, '/')) {
+        if (!token.empty()) {
+            data.push_back(std::stoi(token));
+        } else {
+            data.push_back(0);
+        }
+    }
+
+    return data;
+}
+
 void Mesh::load_from_obj(const char* filename) {
     std::ifstream file(filename);
     std::string keyword;
 
     Vec3 tmp_vec3;
-    unsigned int i1, i2, i3;
+    std::string v_str1, v_str2, v_str3;
+    std::vector<unsigned int> v_data1, v_data2, v_data3;
 
     while (file >> keyword) {
         if (keyword == "v") {
@@ -81,14 +98,34 @@ void Mesh::load_from_obj(const char* filename) {
             file >> tmp_vec3.x >> tmp_vec3.y >> tmp_vec3.z;
             m_vertex_normals.push_back(tmp_vec3);
         } else if (keyword == "f") {
-            file >> i1 >> i2 >> i3;
-            m_primitives.push_back(Mesh_primitive{i1 - 1, i2 - 1, i3 - 1});
+            file >> v_str1 >> v_str2 >> v_str3;
+
+            // Order is [ vertex, vertex texture, vertex normal ]
+            v_data1 = parse_vertex_data(v_str1);
+            v_data2 = parse_vertex_data(v_str2);
+            v_data3 = parse_vertex_data(v_str3);
+
+            m_primitives.push_back(
+                Mesh_primitive{
+                    v_data1[0] - 1, 
+                    v_data2[0] - 1, 
+                    v_data3[0] - 1,
+
+                    v_data1[1] - 1, 
+                    v_data2[1] - 1, 
+                    v_data3[1] - 1,
+
+                    v_data1[2] - 1, 
+                    v_data2[2] - 1, 
+                    v_data3[2] - 1
+                }
+            );
 
             // Precompute normal for this triangle (primitive)
             // assuming CCW winding
-            const Vec3& v1 = m_vertex_lookup[i1 - 1];
-            const Vec3& v2 = m_vertex_lookup[i2 - 1];
-            const Vec3& v3 = m_vertex_lookup[i3 - 1];
+            const Vec3& v1 = m_vertex_lookup[v_data1[0] - 1];
+            const Vec3& v2 = m_vertex_lookup[v_data2[0] - 1];
+            const Vec3& v3 = m_vertex_lookup[v_data3[0] - 1];
 
             Vec3 normal = (v2 - v1).cross(v3 - v1).normalized();
             m_primitive_normals.push_back(normal);
