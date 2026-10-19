@@ -23,25 +23,26 @@ void Scene::build() {
 }
 
 bool Scene::intersect(const Ray& ray, Shape_intersection& intersection) const {
-    double closest_t = INTERSECT_MAX_T;
+    Primitive_intersection closest_isect;
+    closest_isect.t = INTERSECT_MAX_T;
 
     if (m_use_acceleration_structure) {
         // btw, [&] tells the compiler to automatically capture every external 
         // variable used inside the lambda body by reference
-        intersect_function m_intersect_callback = [&](unsigned int i, const Ray& r, double& t) {
+        intersect_function m_intersect_callback = [&](unsigned int i, const Ray& r, Primitive_intersection& p) {
             
             // Call the shapes intersection, while also populating the captured
             // intersection
             // It's kind of awkward, since we're "dragging" the Scene::intersect level
             // intersection parameter into the m_bvh.intersect call, but it works
-            Shape_intersection candidate{};
+            Shape_intersection candidate;
             if (!m_shapes[i]->intersect(r, candidate)) {
                 return false;
             }
 
-            t = candidate.t;
+            p.t = candidate.t;
 
-            if (t > INTERSECT_MIN_T && t < closest_t) {
+            if (p.t > INTERSECT_MIN_T && p.t < closest_isect.t) {
                 intersection = candidate;
             }
 
@@ -51,7 +52,7 @@ bool Scene::intersect(const Ray& ray, Shape_intersection& intersection) const {
         // We don't need that primitive index i output, since the 
         // intersection has already been populated in the lambda
         int dummy;
-        return m_bvh.intersect(ray, 0, dummy, closest_t, m_intersect_callback);
+        return m_bvh.intersect(ray, 0, dummy, closest_isect, m_intersect_callback);
     } 
 
     int n_shapes = m_shapes.size();
@@ -72,13 +73,14 @@ bool Scene::intersect(const Ray& ray, Shape_intersection& intersection) const {
 bool Scene::occluded(const Ray& ray, double max_t) const {
 
     if (m_use_acceleration_structure) {
-        intersect_function m_intersect_callback = [&](unsigned int i, const Ray& r, double& t) {
-            return m_shapes[i]->intersect_t(r, t);
+        intersect_function m_intersect_callback = [&](unsigned int i, const Ray& r, Primitive_intersection& p) {
+            return m_shapes[i]->intersect_t(r, p.t);
         };
         
-        double t = max_t;
+        Primitive_intersection isect;
+        isect.t = max_t;
         int dummy;
-        return m_bvh.intersect(ray, 0, dummy, t, m_intersect_callback);
+        return m_bvh.intersect(ray, 0, dummy, isect, m_intersect_callback);
     }
 
     Shape_intersection intersection;

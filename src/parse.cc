@@ -120,13 +120,20 @@ void parse_scene_and_render(const char* scene_filename, const char* preview_file
             Vec3 position;
             Vec3 scale;
             Vec3 rotation;
-
+            bool use_smooth_shading = false;
+            
             scene_file >> obj_filename;
+
+            if (obj_filename == "SMOOTH") {
+                use_smooth_shading = true;
+                scene_file >> obj_filename;
+            }
+
             scene_file >> position.x >> position.y >> position.z;
             scene_file >> scale.x >> scale.y >> scale.z;
             scene_file >> rotation.x >> rotation.y >> rotation.z;
 
-            auto mesh = std::make_unique<Mesh>(obj_filename.c_str(), position, scale, rotation);
+            auto mesh = std::make_unique<Mesh>(obj_filename.c_str(), position, scale, rotation, use_smooth_shading);
             mesh->set_material(parse_material(scene_file));
             scene.add_shape(std::move(mesh));
 

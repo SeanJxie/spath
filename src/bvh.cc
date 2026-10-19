@@ -101,7 +101,7 @@ int Bvh::build_node(int range_start, int range_size, int depth, const aabb_funct
 }
 
 // DFS traversal of BVH
-bool Bvh::intersect(const Ray& ray, int root_index, int& primitive_index, double& t, 
+bool Bvh::intersect(const Ray& ray, int root_index, int& primitive_index, Primitive_intersection& p_isect, 
                     const intersect_function& primitive_intersect) const 
     {
 
@@ -112,7 +112,7 @@ bool Bvh::intersect(const Ray& ray, int root_index, int& primitive_index, double
     const bvh_node& current = m_node_lookup[root_index];
 
     // Missed the whole darn box (within bounds)
-    if (!current.bounding_box.intersect(ray, t)) {
+    if (!current.bounding_box.intersect(ray, p_isect.t)) {
         return false;
     }
 
@@ -120,7 +120,7 @@ bool Bvh::intersect(const Ray& ray, int root_index, int& primitive_index, double
         // A leaf may not contain only one shape, so we do our 
         // regular "brute force" closest-intersection check on the shapes inside the leaf
 
-        double tmp_t;
+        Primitive_intersection tmp_isect;
         bool hit = false;
         int i_primitive;
 
@@ -128,8 +128,8 @@ bool Bvh::intersect(const Ray& ray, int root_index, int& primitive_index, double
             i_primitive = m_primitive_lookup[i];
 
             // By the end, intersection should store the closest hit t
-            if (primitive_intersect(i_primitive, ray, tmp_t) && tmp_t > INTERSECT_MIN_T && tmp_t < t) {
-                t = tmp_t;
+            if (primitive_intersect(i_primitive, ray, tmp_isect) && tmp_isect.t > INTERSECT_MIN_T && tmp_isect.t < p_isect.t) {
+                p_isect = tmp_isect;
                 primitive_index = i_primitive;
                 hit = true;
             }
@@ -140,8 +140,8 @@ bool Bvh::intersect(const Ray& ray, int root_index, int& primitive_index, double
 
     // DFS since we want to get to a potential shape intersection as soon as possible
     // a potential quick optimization is to enter the closer child first
-    bool hit_left = intersect(ray, current.left, primitive_index, t, primitive_intersect);
-    bool hit_right = intersect(ray, current.right, primitive_index, t, primitive_intersect);
+    bool hit_left = intersect(ray, current.left, primitive_index, p_isect, primitive_intersect);
+    bool hit_right = intersect(ray, current.right, primitive_index, p_isect, primitive_intersect);
 
     return hit_left || hit_right;
 }

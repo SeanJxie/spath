@@ -17,7 +17,10 @@ using aabb_function = std::function<Aabb(unsigned int i)>;
 
 // For traversal: given primitive at index i, ray r, output true/false 
 // for intersection and write t to output
-using intersect_function = std::function<bool(unsigned int i, const Ray& r, double& t)>;
+struct Primitive_intersection {
+    double t, u, v;
+};
+using intersect_function = std::function<bool(unsigned int i, const Ray& r, Primitive_intersection& p)>;
 
 
 // Work with indeces pointing at elements in m_shape_lookup of Bvh
@@ -47,7 +50,7 @@ public:
     void build(unsigned int num_primitives, const aabb_function& primitive_aabb);
 
     // t should default to INTERSECT_MAX_T
-    bool intersect(const Ray& ray, int root_index, int& primitive_index, double& t, 
+    bool intersect(const Ray& ray, int root_index, int& primitive_index, Primitive_intersection& p_isect, 
                    const intersect_function& primitive_intersect) const;
 
     void save_to_disk(const char* filename) const;

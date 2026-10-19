@@ -10,12 +10,12 @@
 struct Mesh_primitive {
     // CCW winding
     unsigned int iv1, iv2, iv3; // vertex coordinates
-    unsigned int in1, in2, in3; // vertex normal
     unsigned int it1, it2, it3; // vertex texture
+    unsigned int in1, in2, in3; // vertex normal
 };
 
 struct Mesh : public Shape {
-    Mesh(const char* obj_filename, const Vec3& position, const Vec3& scale, const Vec3& rotation) {
+    Mesh(const char* obj_filename, const Vec3& position, const Vec3& scale, const Vec3& rotation, bool smooth_shading) {
         // The "local space" of a mesh is just the original
         // set of coordinates in the OBJ file
         
@@ -35,10 +35,12 @@ struct Mesh : public Shape {
         };
 
         m_bvh.build(m_num_primitives, aabb_callback);
+
+        m_use_smooth_shading = smooth_shading;
     };
 
-    intersect_function m_primitive_intersect_callback = [this](unsigned int i, const Ray& r, double& t) {
-        return primitive_intersect(i, r, t);
+    intersect_function m_primitive_intersect_callback = [this](unsigned int i, const Ray& r, Primitive_intersection& p) {
+        return primitive_intersect(i, r, p);
     };
 
     Aabb get_bounding_box_local() const;
@@ -52,7 +54,7 @@ struct Mesh : public Shape {
     // These COULD be defined as method of Mesh_primitive,
     // but I want Mesh_primitive to remain strictly data
     Aabb primitive_get_aabb(unsigned int i) const;
-    bool primitive_intersect(unsigned int i, const Ray& r, double& t) const;
+    bool primitive_intersect(unsigned int i, const Ray& r, Primitive_intersection&) const;
 
     Bvh m_bvh; // owns its own BVH, operating over m_primitives
     std::vector<Mesh_primitive> m_primitives;
@@ -60,6 +62,8 @@ struct Mesh : public Shape {
     std::vector<Vec3> m_vertex_normals;
     std::vector<Vec3> m_vertex_lookup;
     int m_num_primitives = 0;
+
+    bool m_use_smooth_shading;
 };
 
 std::vector<unsigned int> parse_vertex_data(std::string v);
