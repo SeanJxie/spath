@@ -59,6 +59,12 @@ void parse_scene_and_render(const char* scene_filename, const char* preview_file
     std::vector<std::unique_ptr<Material>> materials;
 
     while (scene_file >> keyword) {
+        if (keyword == "#") { // skip comments
+            std::string skip;
+            std::getline(scene_file, skip);
+            continue;
+        }
+
         if (keyword == "IMAGE_DIMENSIONS") {
             scene_file >> image_width >> image_height;
         } else if (keyword == "SAMPLES_PER_PIXEL") {
@@ -137,7 +143,7 @@ void parse_scene_and_render(const char* scene_filename, const char* preview_file
             mesh->set_material(parse_material(scene_file));
             scene.add_shape(std::move(mesh));
 
-        }else if (keyword == "OUTPUT_FILE") {
+        } else if (keyword == "OUTPUT_FILE") {
             scene_file >> output_filename;
         } else if (keyword == "USE_NEXT_EVENT_ESTIMATION") {
             scene_file >> renderer_settings.use_nee;

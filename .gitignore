@@ -2,3 +2,4 @@
 *.exe
 *.raw
 *.txt
+/scenes

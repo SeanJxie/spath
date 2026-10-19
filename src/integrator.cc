@@ -146,8 +146,9 @@ Vec3 Path_integrator::li_iterative(const Ray& ray, const Scene& scene, Sampler& 
         if (!scene.intersect(r, x)) {
             // Didn't hit, so end of the current rays life
             if (m_use_basic_environment_light) {
-                double blue_weight = 0.5 * (r.direction.y + 1.0);
-                accum = accum + beta * (Vec3{0.5, 0.7, 1.0} * blue_weight + Vec3{1.0, 1.0, 1.0} * (1.0 - blue_weight));
+                double t = std::clamp(r.direction.y, 0.0, 1.0);
+                Vec3 sky = Vec3{1, 1, 1} * (1.0 - t) + Vec3{0.5, 0.7, 1.0} * t;
+                accum = accum + beta * sky * 0.5;
             }
             break;
         }
