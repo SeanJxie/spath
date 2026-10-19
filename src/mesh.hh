@@ -46,7 +46,8 @@ struct Mesh : public Shape {
     Aabb get_bounding_box_local() const;
     bool intersect_t_local(const Ray& r, double& t) const;
     bool intersect_local(const Ray& r, Shape_intersection& intersection) const;
-    Shape_sample sample_surface_local(const Vec2& sample) const;
+    Surface_sample sample_surface_local(const Vec2& sample) const;
+    Solid_angle_sample sample_solid_angle_world(const Vec3& x, const Vec2& sample) const;
 
     void load_from_obj(const char* filename);
 

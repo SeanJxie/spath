@@ -28,7 +28,7 @@ Vec3 Path_integrator::li_recursive(const Ray& ray, const Scene& scene, Sampler& 
 
         // Choose light
         const Shape* light = scene.random_light(sampler.get_1d());
-        Shape_sample y = light->sample_surface(sampler.get_2d());
+        Surface_sample y = light->sample_surface(sampler.get_2d());
         
         Ray shadow_ray = x.cast_ray_towards(y.point);
 
@@ -165,28 +165,33 @@ Vec3 Path_integrator::li_iterative(const Ray& ray, const Scene& scene, Sampler& 
 
             // Pick a random light, sample it, then cast a ray 
             // from the current intersection to that sampled point
-            light = scene.random_light(sampler.get_1d());
-            Shape_sample y = light->sample_surface(sampler.get_2d());
-            r_shadow = x.cast_ray_towards(y.point);
+            
+            if (scene.m_num_lights == 1) {
+                light = scene.m_shapes[scene.m_light_indeces[0]].get();
+            } else {
+                light = scene.random_light(sampler.get_1d());
+            }
+            
+            Solid_angle_sample a = light->sample_solid_angle_world(x.point, sampler.get_2d());
+            r_shadow = Ray{x.point + x.normal * EPSILON, a.direction};
 
-            dist = (y.point - r_shadow.origin).length();
+            dist = a.dist;
 
             cos_theta_surface = x.normal.dot(r_shadow.direction);
-            cos_theta_light   = y.normal.dot(r_shadow.direction.neg());
-
-            if (cos_theta_surface > 0.0 && cos_theta_light > 0.0 && y.pdf > 0.0) {
+            //cos_theta_light   = y.normal.dot(r_shadow.direction.neg());
+            double t_light;
+            if (cos_theta_surface > 0.0 && /*cos_theta_light > 0.0 &&*/ a.pdf > 0.0 && light->intersect_t(r_shadow, t_light)) {
 
                 // Check that the shadow ray is not blocked (occluded) by the 
                 // scene by checking for intersection within the distance from
                 // the shadow ray origin to the sampled light point
-                if (!scene.occluded(r_shadow, dist - EPSILON)) {
+                if (!scene.occluded(r_shadow, t_light - EPSILON)) {
 
-                    pdf_light = inv_num_lights * y.pdf;
+                    pdf_light = inv_num_lights * a.pdf;
 
                     // pdf_light is expressed in terms of surface area density
                     // We convert to solid angle density
-
-                    pdf_light = pdf_light * dist * dist / cos_theta_light;
+                    //pdf_light = pdf_light * dist * dist / cos_theta_light;
 
                     le = light->get_material()->emitted();
                     f_nee = x.bsdf_value(r.direction.neg(), r_shadow.direction);

@@ -45,13 +45,40 @@ bool Sphere::intersect_local(const Ray& r, Shape_intersection& intersection) con
     return false;
 }
 
-Shape_sample Sphere::sample_surface_local(const Vec2& sample) const {
+Surface_sample Sphere::sample_surface_local(const Vec2& sample) const {
     Vec3 p = map_to_unit_sphere(sample);
-    return Shape_sample{
+    return Surface_sample{
         p,
         p,
         1.0 / m_surface_area
     };
+}
+
+Solid_angle_sample Sphere::sample_solid_angle_world(const Vec3& x, const Vec2& sample) const {
+    Solid_angle_sample out;
+
+    Vec3 to_center = m_local_to_world.offset - x; // Kind of hacky and could just store m_center
+    double dist_sqr = to_center.length_squared();
+    // Only works for perfect spheres and not ellipsoids
+    double radius_sqr = m_local_to_world.linear.x11 * m_local_to_world.linear.x11; // Kind of hacky and could just store m_radius
+
+    Vec3 axis = to_center.normalized();
+
+    // Max angle subtended by sphere when viewed from x
+    double cos_max = std::sqrt(1.0 - radius_sqr / dist_sqr);
+
+    // Uniform sample over solid angle
+    double cos_theta = 1.0 - sample.x * (1.0 - cos_max);
+    double sin_theta = std::sqrt(std::abs(1.0 - cos_theta * cos_theta));
+    double phi = 2.0 * PI * sample.y;
+
+    Vec3 local_direction = Vec3{sin_theta * std::cos(phi), sin_theta * std::sin(phi), cos_theta};
+
+    out.direction = Orthnormal_basis(axis).to_world(local_direction);
+    out.pdf = 1.0 / (2.0 * PI * (1.0 - cos_max));
+    out.dist = std::sqrt(dist_sqr) - m_local_to_world.linear.x11;
+
+    return out;
 }
 
 Aabb Triangle::get_bounding_box_local() const {
@@ -125,13 +152,18 @@ bool Triangle::intersect_local(const Ray& r, Shape_intersection& intersection) c
     return false;
 }
 
-Shape_sample Triangle::sample_surface_local(const Vec2& sample) const {
+Surface_sample Triangle::sample_surface_local(const Vec2& sample) const {
     Vec2 sample_xy = map_to_unit_triangle(sample);
-    return Shape_sample{
+    return Surface_sample{
         Vec3{sample_xy.x, sample_xy.y, 0.0},
         Vec3{0.0, 0.0, -1.0},
         1.0 / m_surface_area
     };
+}
+
+Solid_angle_sample Triangle::sample_solid_angle_world(const Vec3& x, const Vec2& sample) const {
+    std::cout << "Triangle::sample_solid_angle_world is not implemented" << std::endl;
+    return Solid_angle_sample{};
 }
 
 Aabb Box::get_bounding_box_local() const {
@@ -265,7 +297,7 @@ bool Box::intersect_local(const Ray& ray, Shape_intersection& intersection) cons
     return hit;
 }
 
-Shape_sample Box::sample_surface_local(const Vec2& sample) const {
+Surface_sample Box::sample_surface_local(const Vec2& sample) const {
     Vec3 p = map_to_unit_cube(sample);
 
     int face = static_cast<int>(6.0 * sample.x);
@@ -290,9 +322,14 @@ Shape_sample Box::sample_surface_local(const Vec2& sample) const {
         face_area = m_dimensions.x * m_dimensions.y; // +-z
     }
 
-    return Shape_sample{
+    return Surface_sample{
         p,
         normal,
         1.0 / (6.0 * face_area)
     };
+}
+
+Solid_angle_sample Box::sample_solid_angle_world(const Vec3& x, const Vec2& sample) const {
+    std::cout << "Box::sample_solid_angle_world is not implemented" << std::endl;
+    return Solid_angle_sample{};
 }

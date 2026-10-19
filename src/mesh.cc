@@ -199,6 +199,12 @@ bool Mesh::intersect_local(const Ray& r, Shape_intersection& intersection) const
     return false;
 }
 
-Shape_sample Mesh::sample_surface_local(const Vec2& sample) const {
-    return Shape_sample{}; // no need for emissive meshes for now
+Surface_sample Mesh::sample_surface_local(const Vec2& sample) const {
+    std::cout << "Mesh::sample_surface_local is not implemented" << std::endl;
+    return Surface_sample{}; // no need for emissive meshes for now
+}
+
+Solid_angle_sample Mesh::sample_solid_angle_world(const Vec3& x, const Vec2& sample) const {
+    std::cout << "Mesh::sample_solid_angle_world is not implemented" << std::endl;
+    return Solid_angle_sample{};
 }

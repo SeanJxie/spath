@@ -61,9 +61,17 @@ private:
     const Material* m_material; // just access-only. Should not modify a material
 };
 
-struct Shape_sample {
+struct Surface_sample {
     Vec3 point;
     Vec3 normal;
+    double pdf;
+    
+};
+
+// Using this only for spherical lights for now
+struct Solid_angle_sample {
+    Vec3 direction;
+    double dist;
     double pdf;
 };
 
@@ -132,9 +140,9 @@ struct Shape {
         return true;
     }
 
-    Shape_sample sample_surface(const Vec2& sample) const {
-        Shape_sample local = sample_surface_local(sample);
-        return Shape_sample {
+    Surface_sample sample_surface(const Vec2& sample) const {
+        Surface_sample local = sample_surface_local(sample);
+        return Surface_sample {
             m_local_to_world(local.point),
             (m_world_to_local.linear.transpose() * local.normal).normalized(),
             local.pdf
@@ -158,7 +166,12 @@ struct Shape {
     // the parameter t is invariant under affine transformation
     virtual bool intersect_t_local(const Ray& r, double& t) const = 0;
     virtual bool intersect_local(const Ray& r, Shape_intersection& intersection) const = 0;
-    virtual Shape_sample sample_surface_local(const Vec2& sample) const = 0;
+    virtual Surface_sample sample_surface_local(const Vec2& sample) const = 0;
+
+    // No need to do this local -> world space conversion for this
+    // Doesn't make things easier and probably only going to be 
+    // implemented fully by Sphere
+    virtual Solid_angle_sample sample_solid_angle_world(const Vec3& x, const Vec2& sample) const = 0;
 
     Transform m_world_to_local;
     Transform m_local_to_world;
@@ -183,7 +196,8 @@ struct Sphere : public Shape {
     Aabb get_bounding_box_local() const;
     bool intersect_t_local(const Ray& r, double& t) const;
     bool intersect_local(const Ray& r, Shape_intersection& intersection) const;
-    Shape_sample sample_surface_local(const Vec2& sample) const;
+    Surface_sample sample_surface_local(const Vec2& sample) const;
+    Solid_angle_sample sample_solid_angle_world(const Vec3& x, const Vec2& sample) const;
 };
 
 struct Triangle : public Shape {
@@ -212,7 +226,8 @@ struct Triangle : public Shape {
     Aabb get_bounding_box_local() const;
     bool intersect_t_local(const Ray& r, double& t) const;
     bool intersect_local(const Ray& r, Shape_intersection& intersection) const;
-    Shape_sample sample_surface_local(const Vec2& sample) const; // front face
+    Surface_sample sample_surface_local(const Vec2& sample) const;
+    Solid_angle_sample sample_solid_angle_world(const Vec3& x, const Vec2& sample) const;
 };
 
 struct Box : public Shape {
@@ -230,7 +245,8 @@ struct Box : public Shape {
     Aabb get_bounding_box_local() const;
     bool intersect_t_local(const Ray& r, double& t) const;
     bool intersect_local(const Ray& r, Shape_intersection& intersection) const;
-    Shape_sample sample_surface_local(const Vec2& sample) const;
+    Surface_sample sample_surface_local(const Vec2& sample) const;
+    Solid_angle_sample sample_solid_angle_world(const Vec3& x, const Vec2& sample) const;
 
     Vec3 m_dimensions;
 };
