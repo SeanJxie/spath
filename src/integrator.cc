@@ -83,7 +83,7 @@ Vec3 Path_integrator::li_recursive(const Ray& ray, const Scene& scene, Sampler& 
     Bsdf_sample sample = x.sample(ray.direction * -1.0, sampler.get_2d());
 
     // Spawn the ray slightly above the surface to avoid intersecting with the surface again
-    Ray next_ray{x.point + x.normal * EPSILON, sample.wi};
+    Ray next_ray{x.point + x.normal * RAY_OFFSET, sample.wi};
 
     // Evaluate the rendering equation!
 
@@ -133,11 +133,13 @@ Vec3 Path_integrator::li_iterative(const Ray& ray, const Scene& scene, Sampler& 
     double inv_num_lights = 1.0 / scene.m_num_lights;
     Ray r_shadow;
     double dist;
-    double pdf_light;
     Vec3 f_nee;
     Vec3 le;
     double cos_theta_light;
     double cos_theta_surface;
+    
+    double previous_bsdf_pdf;
+    Vec3 previous_position;
     
     for (int depth = 0; depth < m_max_bounces; ++depth) {
         Shape_intersection x;
@@ -174,7 +176,7 @@ Vec3 Path_integrator::li_iterative(const Ray& ray, const Scene& scene, Sampler& 
             }
             
             Solid_angle_sample a = light->sample_solid_angle_world(x.point, sampler.get_2d());
-            r_shadow = Ray{x.point + x.normal * EPSILON, a.direction};
+            r_shadow = Ray{x.point + x.normal * RAY_OFFSET, a.direction};
 
             dist = a.dist;
 
@@ -186,9 +188,9 @@ Vec3 Path_integrator::li_iterative(const Ray& ray, const Scene& scene, Sampler& 
                 // Check that the shadow ray is not blocked (occluded) by the 
                 // scene by checking for intersection within the distance from
                 // the shadow ray origin to the sampled light point
-                if (!scene.occluded(r_shadow, t_light - EPSILON)) {
+                if (!scene.occluded(r_shadow, t_light - RAY_OFFSET)) {
 
-                    pdf_light = inv_num_lights * a.pdf;
+                    double pdf_light = inv_num_lights * a.pdf;
 
                     // pdf_light is expressed in terms of surface area density
                     // We convert to solid angle density
@@ -197,28 +199,32 @@ Vec3 Path_integrator::li_iterative(const Ray& ray, const Scene& scene, Sampler& 
                     le = light->get_material()->emitted();
                     f_nee = x.bsdf_value(r.direction.neg(), r_shadow.direction);
                     
+                    double bsdf_pdf_nee = x.bsdf_pdf(r.direction.neg(), r_shadow.direction);
+
                     // Now we construct the Monte Carlo estimator for direct lighting
-                    // and accumulate the light
-                    accum = accum + beta * le * f_nee * (cos_theta_surface / pdf_light);
+                    // and accumulate the light                                           MIS weight
+                    accum = accum + beta * le * f_nee * (cos_theta_surface / pdf_light) * power_heuristic(pdf_light, bsdf_pdf_nee);
                 }
             }
         }
 
-        // If this ray hit a light, then the emitted radiance will be nonzero
-        // so we add on that emitted radiance, scaled by beta, which encodes
-        // the accumulated attenuation by all the bounces that came before
-        // 
+
         // Technically, for a purely emissive surface, we can terminate this ray
         // path here. However, I'd still like lights to be able to reflect 
         // other sources of lights themselves. Although usually negligible,
         // it does apperently happen in real life (like how a dim incandecent light 
         // can reflect the light of another strong light source)
-        //
-        // And we do so if NEE hasn't already gone a step ahead and done it for us
-        if (!m_use_nee || depth == 0 || previous_bounce_is_delta) {
-            accum = accum + beta * x.emitted();
-        }
 
+        if (!x.emitted().approx(VEC3_ZERO)) {
+            double mis_weight = 1.0;
+            if (m_use_nee && depth > 0 && !previous_bounce_is_delta) {
+                double pdf_light = inv_num_lights * x.get_shape()->pdf_solid_angle_world(previous_position, r.direction);
+                mis_weight = power_heuristic(previous_bsdf_pdf, pdf_light);            
+            }
+
+            accum = accum + beta * x.emitted() * mis_weight;
+        }
+        
         // Assemble the data we need to assemble the Monte Carlo estimate
         // of the integral in the rendering equation
         bsdf      = x.sample(r.direction.neg(), sampler.get_2d());
@@ -242,9 +248,11 @@ Vec3 Path_integrator::li_iterative(const Ray& ray, const Scene& scene, Sampler& 
         }
 
         previous_bounce_is_delta = bsdf.uses_delta_distribution;
+        previous_bsdf_pdf = bsdf.pdf;
+        previous_position = x.point;
 
         // Start the ray slightly forward do avoid intersection with current surface
-        r.origin = x.point + wi * EPSILON;
+        r.origin = x.point + wi * RAY_OFFSET;
         r.direction = wi;
     }
 

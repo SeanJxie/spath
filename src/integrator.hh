@@ -21,6 +21,17 @@ struct Path_integrator {
     Vec3 li_recursive(const Ray& ray, const Scene& scene, Sampler& sampler, int depth) const;
     Vec3 li_iterative(const Ray& ray, const Scene& scene, Sampler& sampler) const;
 
+    static double power_heuristic(double pdf_1, double pdf_2) {
+        double pdf_1_sqr = pdf_1 * pdf_1;
+        double pdf_2_sqr = pdf_2 * pdf_2;
+
+        if (pdf_1_sqr + pdf_2_sqr == 0.0) {
+            return 0.0;
+        }
+
+        return (pdf_1_sqr) / (pdf_1_sqr + pdf_2_sqr);
+    };
+
     int m_max_bounces;
     bool m_use_nee = true;
     bool m_use_basic_environment_light = false;

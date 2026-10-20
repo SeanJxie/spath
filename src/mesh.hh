@@ -48,6 +48,7 @@ struct Mesh : public Shape {
     bool intersect_local(const Ray& r, Shape_intersection& intersection) const;
     Surface_sample sample_surface_local(const Vec2& sample) const;
     Solid_angle_sample sample_solid_angle_world(const Vec3& x, const Vec2& sample) const;
+    double pdf_solid_angle_world(const Vec3& x, const Vec3& direction) const;
 
     void load_from_obj(const char* filename);
 

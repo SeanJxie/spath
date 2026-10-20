@@ -13,6 +13,10 @@ struct Material {
         return m_bsdf->value(wo, wi, intersection);
     }
 
+    double pdf(const Vec3& wo, const Vec3& wi, const Shape_intersection& intersection) const {
+        return m_bsdf->pdf(wo, wi, intersection);
+    }
+
     Vec3 emitted() const {
         return m_emitted_radiance;
     }

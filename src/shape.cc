@@ -39,6 +39,7 @@ bool Sphere::intersect_local(const Ray& r, Shape_intersection& intersection) con
         intersection.t = root;
         intersection.point = r.at(root);
         intersection.normal = intersection.point;
+        intersection.set_shape(this);
         return true;
     } 
 
@@ -57,10 +58,10 @@ Surface_sample Sphere::sample_surface_local(const Vec2& sample) const {
 Solid_angle_sample Sphere::sample_solid_angle_world(const Vec3& x, const Vec2& sample) const {
     Solid_angle_sample out;
 
-    Vec3 to_center = m_local_to_world.offset - x; // Kind of hacky and could just store m_center
-    double dist_sqr = to_center.length_squared();
     // Only works for perfect spheres and not ellipsoids
-    double radius_sqr = m_local_to_world.linear.x11 * m_local_to_world.linear.x11; // Kind of hacky and could just store m_radius
+    Vec3 to_center = m_center - x;
+    double dist_sqr = to_center.length_squared();
+    double radius_sqr = m_radius * m_radius;
 
     Vec3 axis = to_center.normalized();
 
@@ -76,9 +77,30 @@ Solid_angle_sample Sphere::sample_solid_angle_world(const Vec3& x, const Vec2& s
 
     out.direction = Orthnormal_basis(axis).to_world(local_direction);
     out.pdf = 1.0 / (2.0 * PI * (1.0 - cos_max));
-    out.dist = std::sqrt(dist_sqr) - m_local_to_world.linear.x11;
+    
+    double projection = to_center.dot(out.direction);
+    double half_chord = std::sqrt(std::max(0.0, projection * projection - (dist_sqr - radius_sqr)));
+
+    out.dist = projection - half_chord;
 
     return out;
+}
+
+double Sphere::pdf_solid_angle_world(const Vec3& x, const Vec3& direction) const {
+    // Repeat the PDF computation from sample_solid_angle_world
+    Vec3 to_center = m_local_to_world.offset - x;
+    double dist_sqr = to_center.length_squared();
+    double radius_sqr = m_local_to_world.linear.x11 * m_local_to_world.linear.x11;
+    double cos_max = std::sqrt(1.0 - radius_sqr / dist_sqr);
+
+    Vec3 axis = to_center.normalized();
+
+    // Check whether the direction lies inside the cone
+    if (direction.normalized().dot(axis) < cos_max) {
+        return 0.0;
+    }
+
+    return 1.0 / (2.0 * PI * (1.0 - cos_max));
 }
 
 Aabb Triangle::get_bounding_box_local() const {
@@ -146,6 +168,7 @@ bool Triangle::intersect_local(const Ray& r, Shape_intersection& intersection) c
         intersection.t = t;
         intersection.point = r.at(t);
         intersection.normal = Vec3{0.0, 0.0, -1.0};
+        intersection.set_shape(this);
         return true;
     }
 
@@ -164,6 +187,11 @@ Surface_sample Triangle::sample_surface_local(const Vec2& sample) const {
 Solid_angle_sample Triangle::sample_solid_angle_world(const Vec3& x, const Vec2& sample) const {
     std::cout << "Triangle::sample_solid_angle_world is not implemented" << std::endl;
     return Solid_angle_sample{};
+}
+
+double Triangle::pdf_solid_angle_world(const Vec3& x, const Vec3& direction) const {
+    std::cout << "Triangle::pdf_solid_angle_world is not implemented" << std::endl;
+    return 0.0;
 }
 
 Aabb Box::get_bounding_box_local() const {
@@ -221,6 +249,9 @@ bool Box::intersect_t_local(const Ray& r, double &t) const {
         }
     }
 
+    if (hit) {
+        t = closest_t;
+    }
     return hit;
 }
 
@@ -284,6 +315,7 @@ bool Box::intersect_local(const Ray& ray, Shape_intersection& intersection) cons
             closest_t = t;
             intersection.t = t;
             intersection.point = ray.at(t);
+            intersection.set_shape(this);
 
             double normal_direction = (face == 0) ? -1.0 : 1.0;
             intersection.normal = Vec3{normal_direction, 0.0, 0.0};
@@ -332,4 +364,9 @@ Surface_sample Box::sample_surface_local(const Vec2& sample) const {
 Solid_angle_sample Box::sample_solid_angle_world(const Vec3& x, const Vec2& sample) const {
     std::cout << "Box::sample_solid_angle_world is not implemented" << std::endl;
     return Solid_angle_sample{};
+}
+
+double Box::pdf_solid_angle_world(const Vec3& x, const Vec3& direction) const {
+    std::cout << "Box::pdf_solid_angle_world is not implemented" << std::endl;
+    return 0.0;
 }

@@ -23,6 +23,14 @@ public:
 
     Shape_intersection() {};
 
+    const Shape* get_shape() const {
+        return m_shape;
+    };
+
+    void set_shape(const Shape* shape) {
+        m_shape = shape;
+    }
+
     const Material* get_material() const {
         return m_material;
     };
@@ -41,13 +49,17 @@ public:
         return m_material->value(wo, wi, *this);
     }
 
+    double bsdf_pdf(const Vec3& wo, const Vec3& wi) const {
+        return m_material->pdf(wo, wi, *this);
+    }
+
     Vec3 emitted() const {
         return m_material->emitted();
     }
 
     Ray cast_ray_towards(const Vec3& target) const {
         // Start slightly above surface to avoid potential self intersection
-        Vec3 origin = point + normal * EPSILON;
+        Vec3 origin = point + normal * RAY_OFFSET;
         return Ray{origin, (target - origin).normalized()};
     }
 
@@ -58,6 +70,7 @@ public:
     }
 
 private:
+    const Shape* m_shape;
     const Material* m_material; // just access-only. Should not modify a material
 };
 
@@ -172,6 +185,7 @@ struct Shape {
     // Doesn't make things easier and probably only going to be 
     // implemented fully by Sphere
     virtual Solid_angle_sample sample_solid_angle_world(const Vec3& x, const Vec2& sample) const = 0;
+    virtual double pdf_solid_angle_world(const Vec3& x, const Vec3& direction) const = 0;
 
     Transform m_world_to_local;
     Transform m_local_to_world;
@@ -180,7 +194,7 @@ struct Shape {
 };
 
 struct Sphere : public Shape {
-    Sphere(const Vec3& position, double radius) {
+    Sphere(const Vec3& position, double radius) : m_center(position), m_radius(radius) {
         // Build our world to local transform to map to canonical form
         // x^2 + y^2 + z^2 = 1
         
@@ -198,6 +212,10 @@ struct Sphere : public Shape {
     bool intersect_local(const Ray& r, Shape_intersection& intersection) const;
     Surface_sample sample_surface_local(const Vec2& sample) const;
     Solid_angle_sample sample_solid_angle_world(const Vec3& x, const Vec2& sample) const;
+    double pdf_solid_angle_world(const Vec3& x, const Vec3& direction) const;
+
+    Vec3 m_center;
+    double m_radius;
 };
 
 struct Triangle : public Shape {
@@ -228,6 +246,7 @@ struct Triangle : public Shape {
     bool intersect_local(const Ray& r, Shape_intersection& intersection) const;
     Surface_sample sample_surface_local(const Vec2& sample) const;
     Solid_angle_sample sample_solid_angle_world(const Vec3& x, const Vec2& sample) const;
+    double pdf_solid_angle_world(const Vec3& x, const Vec3& direction) const;
 };
 
 struct Box : public Shape {
@@ -247,6 +266,7 @@ struct Box : public Shape {
     bool intersect_local(const Ray& r, Shape_intersection& intersection) const;
     Surface_sample sample_surface_local(const Vec2& sample) const;
     Solid_angle_sample sample_solid_angle_world(const Vec3& x, const Vec2& sample) const;
+    double pdf_solid_angle_world(const Vec3& x, const Vec3& direction) const;
 
     Vec3 m_dimensions;
 };

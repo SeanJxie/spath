@@ -208,3 +208,8 @@ Solid_angle_sample Mesh::sample_solid_angle_world(const Vec3& x, const Vec2& sam
     std::cout << "Mesh::sample_solid_angle_world is not implemented" << std::endl;
     return Solid_angle_sample{};
 }
+
+double Mesh::pdf_solid_angle_world(const Vec3& x, const Vec3& direction) const {
+    std::cout << "Mesh::pdf_solid_angle_world is not implemented" << std::endl;
+    return 0.0;
+}
