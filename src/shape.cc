@@ -185,13 +185,63 @@ Surface_sample Triangle::sample_surface_local(const Vec2& sample) const {
 }
 
 Solid_angle_sample Triangle::sample_solid_angle_world(const Vec3& x, const Vec2& sample) const {
-    std::cout << "Triangle::sample_solid_angle_world is not implemented" << std::endl;
-    return Solid_angle_sample{};
+    Solid_angle_sample out;
+
+    Surface_sample y = sample_surface(sample);
+
+    Vec3 displacement = y.point - x;
+    double dist_sqr = displacement.length_squared();
+
+    if (dist_sqr <= EPSILON * EPSILON) {
+        return out;
+    }
+
+    double dist = std::sqrt(dist_sqr);
+    Vec3 wi = displacement * (1.0 / dist);
+
+    double cos_theta_y = std::abs(
+        y.normal.dot(wi.neg())
+    );
+
+    if (cos_theta_y <= EPSILON) {
+        return out;
+    }
+
+    out.direction = wi;
+    out.dist = dist;
+
+    // Convert area PDF to solid angle PDF
+    out.pdf = y.pdf * dist_sqr / cos_theta_y;
+
+    return out;
 }
 
 double Triangle::pdf_solid_angle_world(const Vec3& x, const Vec3& direction) const {
-    std::cout << "Triangle::pdf_solid_angle_world is not implemented" << std::endl;
-    return 0.0;
+    Ray ray{x, direction.normalized()};
+
+    Shape_intersection hit;
+
+    if (!intersect(ray, hit)) {
+        return 0.0;
+    }
+
+    double dist_sqr = (hit.point - x).length_squared();
+
+    if (dist_sqr <= EPSILON * EPSILON) {
+        return 0.0;
+    }
+
+    double cos_theta_y = std::abs(
+        hit.normal.dot(ray.direction.neg())
+    );
+
+    if (cos_theta_y <= EPSILON) {
+        return 0.0;
+    }
+
+    double pdf_area = 1.0 / m_surface_area;
+
+    return pdf_area * dist_sqr / cos_theta_y;
 }
 
 Aabb Box::get_bounding_box_local() const {
