@@ -1,6 +1,6 @@
 # Spath
 
-![Alt Text](./dragon_pedestal_smooth.png)
+![Alt Text](./img/dragon_pedestal_smooth.png)
 
 Spath renders 3D scenes by numerically solving the [rendering equation](https://www.cs.cmu.edu/afs/cs/academic/class/15462-s13/www/lec_slides/86kajiyaRenderingEquation.pdf) via Monte Carlo integration on the CPU.
 
