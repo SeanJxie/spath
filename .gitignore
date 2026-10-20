@@ -3,3 +3,4 @@
 *.raw
 *.txt
 /scenes
+!img/*
