@@ -1,4 +1,4 @@
-OUTPUT_FILE dragon_pedestal.png
+OUTPUT_FILE ./scenes/dragon_pedestal/dragon_pedestal.png
 
 IMAGE_DIMENSIONS 1200 900
 SAMPLES_PER_PIXEL 106
@@ -44,4 +44,4 @@ BOX -0.13061 -2 5.81834 1.05858 -1 7.00753 0 15 0 DIFFUSE 0.73 0.73 0.73 0 0 0
 # SPHERE -0.526675 -1.005405 5.430545 0.6 GLOSSY 1 0 0   0.1 0.1 0.1   0 0 0
 
 # Blue dragon
-MESH SMOOTH ./scenes/dragon.obj 0.5 -0.72 6 1 1 -1 0 90 0 GLOSSY 0.05 0.05 0.65 0.1 0.1 0.1 0 0 0
+MESH SMOOTH ./scenes/dragon_pedestal/dragon.obj 0.5 -0.72 6 1 1 -1 0 90 0 GLOSSY 0.05 0.05 0.65 0.1 0.1 0.1 0 0 0

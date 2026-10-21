@@ -1,0 +1,67 @@
+# Jade Gallery - a minimalist jade sculpture with symmetric area lighting.
+# Run from the repository root so the dragon mesh path resolves correctly.
+OUTPUT_FILE ./scenes/jade_gallery/jade_gallery.png
+
+IMAGE_DIMENSIONS 1600 1200
+SAMPLES_PER_PIXEL 2048
+MAXIMUM_RAY_BOUNCES 64
+
+CAMERA_POSITION 0 0.6 -0.5
+CAMERA_TARGET 0 -0.3 8
+CAMERA_FIELD_OF_VIEW 50
+CAMERA_APERTURE_RADIUS 0.025
+CAMERA_FOCUS_AT 0 -0.3 8
+
+USE_BASIC_ENVIRONMENT_LIGHT 0
+USE_BVH_ACCELERATION 1
+USE_NEXT_EVENT_ESTIMATION 1
+
+# Reflective charcoal floor
+TRIANGLE 5 -2 2 -5 -2 2 -5 -2 13 GLOSSY 0.10 0.12 0.15 0.35 0.35 0.35 0 0 0
+TRIANGLE 5 -2 2 -5 -2 13 5 -2 13 GLOSSY 0.10 0.12 0.15 0.35 0.35 0.35 0 0 0
+
+# Ceiling
+TRIANGLE 5 3.2 2 -5 3.2 13 -5 3.2 2 DIFFUSE 0.32 0.35 0.38 0 0 0
+TRIANGLE 5 3.2 2 5 3.2 13 -5 3.2 13 DIFFUSE 0.32 0.35 0.38 0 0 0
+
+# Plain matte charcoal backdrop
+TRIANGLE 5 3.2 13 -5 -2 13 -5 3.2 13 DIFFUSE 0.045 0.055 0.065 0 0 0
+TRIANGLE 5 3.2 13 5 -2 13 -5 -2 13 DIFFUSE 0.045 0.055 0.065 0 0 0
+
+# Matching neutral side walls
+TRIANGLE 5 3.2 2 5 -2 13 5 3.2 13 DIFFUSE 0.16 0.18 0.20 0 0 0
+TRIANGLE 5 3.2 2 5 -2 2 5 -2 13 DIFFUSE 0.16 0.18 0.20 0 0 0
+TRIANGLE -5 3.2 2 -5 3.2 13 -5 -2 13 DIFFUSE 0.16 0.18 0.20 0 0 0
+TRIANGLE -5 3.2 2 -5 -2 13 -5 -2 2 DIFFUSE 0.16 0.18 0.20 0 0 0
+
+# Centered warm overhead softbox, with the original area and emission
+BOX -1.60 3.08 5.50 1.60 3.18 9.00 0 0 0 DIFFUSE 0.025 0.025 0.025 0 0 0
+TRIANGLE 1.45 3.06 5.65 -1.45 3.06 8.85 -1.45 3.06 5.65 DIFFUSE 0 0 0 7 5.5 3.8
+TRIANGLE 1.45 3.06 5.65 1.45 3.06 8.85 -1.45 3.06 8.85 DIFFUSE 0 0 0 7 5.5 3.8
+
+# Mirrored warm fill panels; each emits half the original panel's radiance
+BOX 4.94 -0.48 4.32 5 2.43 7.28 0 0 0 DIFFUSE 0.025 0.025 0.025 0 0 0
+TRIANGLE 4.92 -0.4 4.4 4.92 -0.4 7.2 4.92 2.35 7.2 DIFFUSE 0 0 0 1.5 1 0.6
+TRIANGLE 4.92 -0.4 4.4 4.92 2.35 7.2 4.92 2.35 4.4 DIFFUSE 0 0 0 1.5 1 0.6
+BOX -5 -0.48 4.32 -4.94 2.43 7.28 0 0 0 DIFFUSE 0.025 0.025 0.025 0 0 0
+TRIANGLE -4.92 -0.4 4.4 -4.92 2.35 7.2 -4.92 -0.4 7.2 DIFFUSE 0 0 0 1.5 1 0.6
+TRIANGLE -4.92 -0.4 4.4 -4.92 2.35 4.4 -4.92 2.35 7.2 DIFFUSE 0 0 0 1.5 1 0.6
+
+# Mirrored cool rim panels, also split evenly to retain the light output
+BOX -3.98 -0.68 11.92 -3.12 2.38 12.06 0 0 0 DIFFUSE 0.025 0.025 0.025 0 0 0
+TRIANGLE -3.9 -0.6 11.9 -3.9 2.3 11.9 -3.2 2.3 11.9 DIFFUSE 0 0 0 1.5 3 4.5
+TRIANGLE -3.9 -0.6 11.9 -3.2 2.3 11.9 -3.2 -0.6 11.9 DIFFUSE 0 0 0 1.5 3 4.5
+BOX 3.12 -0.68 11.92 3.98 2.38 12.06 0 0 0 DIFFUSE 0.025 0.025 0.025 0 0 0
+TRIANGLE 3.9 -0.6 11.9 3.2 2.3 11.9 3.9 2.3 11.9 DIFFUSE 0 0 0 1.5 3 4.5
+TRIANGLE 3.9 -0.6 11.9 3.2 -0.6 11.9 3.2 2.3 11.9 DIFFUSE 0 0 0 1.5 3 4.5
+
+# Stone pedestal, brass reveal, and overhanging polished top
+BOX -1.85 -2 6.95 1.85 -1.23 9.05 0 0 0 DIFFUSE 0.055 0.070 0.080 0 0 0
+BOX -1.90 -1.23 6.90 1.90 -1.21 9.10 0 0 0 MIRROR 0.78 0.47 0.19 0 0 0
+BOX -1.95 -1.21 6.85 1.95 -1.15 9.15 0 0 0 GLOSSY 0.12 0.15 0.17 0.18 0.20 0.22 0 0 0
+
+# Jade ceramic dragon, centered front to back and slightly right in the image.
+# Its uneven base overlaps the y=-1.15 surface by 0.01 units for firm contact.
+# The negative Z scale preserves the orientation used by dragon_pedestal.
+MESH SMOOTH ./scenes/dragon_pedestal/dragon.obj -0.163259 -0.311126 8.0485775 3 3 -3 0 90 0 GLOSSY 0.035 0.40 0.24 0.16 0.23 0.19 0 0 0
+
