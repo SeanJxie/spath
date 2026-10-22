@@ -8,9 +8,9 @@ void Image::add_pixel_sample(unsigned int i, unsigned int j, const Vec3& radianc
 }
 
 void Image::save_image_png(const char* filename) const {
-    // if (stbi_write_png(filename, m_width, m_height, 3, m_data.data(), m_width * 3) == 0) {
-    //     std::cout << "Could not save image as PNG." << std::endl;
-    // }
+    if (stbi_write_png(filename, m_width, m_height, 3, m_data.data(), m_width * 3) == 0) {
+        std::cout << "Could not save image as PNG." << std::endl;
+    }
 }
 
 void Image::save_image_raw(const char* filename, int samples) const {

@@ -29,6 +29,9 @@ struct Renderer {
 
     void render_slow(const char* filename, bool write_preview);
 
+    // Quick scene preview (randomly coloured primitives)
+    void render_lazy(const char* filename, bool write_preview);
+
     const Scene* m_scene;
     const Camera* m_camera;
 

@@ -91,6 +91,7 @@ struct Vec3 {
     }
 };
 
+const Vec2 VEC2_ZERO = Vec2{0.0, 0.0};
 const Vec3 VEC3_ZERO = Vec3{0.0, 0.0, 0.0};
 const Vec3 VEC3_ONE  = Vec3{1.0, 1.0, 1.0};
 

@@ -58,6 +58,8 @@ void parse_scene_and_render(const char* scene_filename, const char* preview_file
 
     std::vector<std::unique_ptr<Material>> materials;
 
+    bool lazy = false; // for lazy rendering
+
     while (scene_file >> keyword) {
         if (keyword == "#") { // skip comments
             std::string skip;
@@ -147,7 +149,9 @@ void parse_scene_and_render(const char* scene_filename, const char* preview_file
             scene_file >> output_filename;
         } else if (keyword == "USE_NEXT_EVENT_ESTIMATION") {
             scene_file >> renderer_settings.use_nee;
-        } else {
+        } else if (keyword == "LAZY") {
+            lazy = true;
+        }else {
             std::cout << "Unrecognized keyword: " << keyword << std::endl;
         }
     }
@@ -162,6 +166,7 @@ void parse_scene_and_render(const char* scene_filename, const char* preview_file
               << "\tNumber of shapes:          " << scene.m_shapes.size() << std::endl
               << "\tPreview buffer file:       " << renderer_settings.preview_filename << std::endl;
 
+
     scene.m_use_acceleration_structure = use_bvh;
     if (use_bvh) {
         std::cout << "[PARSE SCENE] Building BVH" << std::endl;
@@ -170,12 +175,20 @@ void parse_scene_and_render(const char* scene_filename, const char* preview_file
 
     // tmp
     scene.m_bvh.save_to_disk("bvh.txt");
+  
+    if (lazy) {
+        aperture_radius = 0.0;
+    }
 
     // tmp: for quality of life, just compute distance to a point on the focal plane
     double focus_distance = (point_on_focus_plane - camera_position).length();
     Camera camera(camera_position, camera_target, image_width, image_height, fov, aperture_radius, focus_distance);
     Renderer renderer(scene, camera, renderer_settings);
 
-    renderer.render_slow(output_filename.c_str(), true);
+    if (lazy) {
+        renderer.render_lazy(output_filename.c_str(), true);
+    } else {
+        renderer.render_slow(output_filename.c_str(), true);
+    }
 }
 
