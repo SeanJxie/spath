@@ -9,9 +9,18 @@
 #include "material.hh"
 #include "transform.hh"
 
+inline unsigned long global_primitive_count = 0;
+
 #define INVALID_T(t) (t < INTERSECT_MIN_T || t > INTERSECT_MAX_T)
 
 struct Shape; // forward declare for Shape_intersection
+
+typedef enum {
+    SHAPE_SPHERE,
+    SHAPE_TRIANGLE,
+    SHAPE_BOX,
+    SHAPE_MESH
+} shape_type;
 
 struct Shape_intersection {
 public:
@@ -22,6 +31,14 @@ public:
     Orthnormal_basis local_space;
 
     Shape_intersection() {};
+
+    void set_primitive_uid(double uid) {
+        m_primitive_uid = uid;
+    }
+
+    double get_primitive_uid() const {
+        return m_primitive_uid;
+    }
 
     const Shape* get_shape() const {
         return m_shape;
@@ -70,6 +87,7 @@ public:
     }
 
 private:
+    double m_primitive_uid;
     const Shape* m_shape;
     const Material* m_material; // just access-only. Should not modify a material
 };
@@ -149,6 +167,9 @@ struct Shape {
         intersection.normal = (m_world_to_local.linear.transpose() * intersection.normal).normalized();
         intersection.local_space = Orthnormal_basis(intersection.normal);
         intersection.set_material(m_material.get());
+        if (m_type != SHAPE_MESH) {
+            intersection.set_primitive_uid(m_uid);
+        }
 
         return true;
     }
@@ -191,6 +212,8 @@ struct Shape {
     Transform m_local_to_world;
     std::unique_ptr<Material> m_material;
     double m_surface_area;
+    double m_uid = global_primitive_count++;
+    shape_type m_type;
 };
 
 struct Sphere : public Shape {
@@ -205,6 +228,8 @@ struct Sphere : public Shape {
         m_world_to_local = m_local_to_world.inverse();
 
         m_surface_area = 4.0 * PI * radius * radius;
+
+        m_type = SHAPE_SPHERE;
     };
 
     Aabb get_bounding_box_local() const;
@@ -239,6 +264,8 @@ struct Triangle : public Shape {
         m_world_to_local = m_local_to_world.inverse();
 
         m_surface_area = 0.5 * y_axis.cross(x_axis).length();
+
+        m_type = SHAPE_TRIANGLE;
     };
 
     Aabb get_bounding_box_local() const;
@@ -259,6 +286,8 @@ struct Box : public Shape {
         Vec3 d = max - min;
         m_dimensions = d;
         m_surface_area = 2.0 * (d.x * d.y + d.x * d.z + d.y * d.z);
+
+        m_type = SHAPE_BOX;
     }
 
     Aabb get_bounding_box_local() const;

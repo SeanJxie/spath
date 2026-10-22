@@ -187,6 +187,10 @@ void parse_scene_and_render(const char* scene_filename, const char* preview_file
 
     if (render_mode == "NORMALS") {
         renderer.render_normals(output_filename.c_str(), true);
+    } else if (render_mode == "SHAPES") {
+        renderer.render_shapes(output_filename.c_str(), true);
+    } else if (render_mode == "PRIMITIVES") {
+        renderer.render_primitives(output_filename.c_str(), true);
     } else if (render_mode == "DEFAULT") {
         renderer.render_slow(output_filename.c_str(), true);
     } else {

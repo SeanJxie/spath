@@ -71,3 +71,81 @@ void Renderer::render_normals(const char* filename, bool write_preview) {
 
     m_image_buffer.save_image_png(filename);
 }
+
+void Renderer::render_shapes(const char* filename, bool write_preview) {
+    int width = m_image_buffer.m_width;
+    int height = m_image_buffer.m_height;
+
+    Ray ray;
+    Shape_intersection isect;
+    const Shape* hit_shape;
+
+    const char* preview_filename = m_settings->preview_filename;
+
+    Uniform_sampler sampler(67);
+
+    std::unordered_map<const Shape*, Vec3> shape_to_colour;
+
+    for (int i = 0; i < height; ++i) {
+        for (int j = 0; j < width; ++j) {
+            ray = m_camera->cast_ray(i, j, VEC2_ZERO, VEC2_ZERO);
+            
+            if (m_scene->intersect(ray, isect)) {
+                hit_shape = isect.get_shape();
+
+                // If not already existent, update colour map
+                shape_to_colour.try_emplace(hit_shape, Vec3{sampler.get_1d(), sampler.get_1d(), sampler.get_1d()});
+
+                m_image_buffer.add_pixel_sample(i, j, shape_to_colour[hit_shape]);
+            }
+        }
+    }
+
+    if (write_preview) {
+        m_image_buffer.save_image_raw(preview_filename, 1.0);
+    }
+
+    m_image_buffer.save_image_png(filename);
+}
+
+void Renderer::render_primitives(const char* filename, bool write_preview) {
+    int width = m_image_buffer.m_width;
+    int height = m_image_buffer.m_height;
+
+    Ray ray;
+    Shape_intersection isect;
+    const Shape* hit_shape;
+
+    const char* preview_filename = m_settings->preview_filename;
+
+    Uniform_sampler sampler(67);
+
+    std::unordered_map<unsigned long, Vec3> primitive_uid_to_colour;
+
+    for (int i = 0; i < height; ++i) {
+        for (int j = 0; j < width; ++j) {
+            ray = m_camera->cast_ray(i, j, VEC2_ZERO, VEC2_ZERO);
+            
+            if (m_scene->intersect(ray, isect)) {
+                hit_shape = isect.get_shape();
+
+                // If not already existent, update colour map
+                // Use isect.get_primitive_uid() instead of 
+                // hit_shape->m_uid since that does not include 
+                // mesh triangles
+                primitive_uid_to_colour.try_emplace(
+                    isect.get_primitive_uid(), 
+                    Vec3{sampler.get_1d(), sampler.get_1d(), sampler.get_1d()}
+                );
+
+                m_image_buffer.add_pixel_sample(i, j, primitive_uid_to_colour[isect.get_primitive_uid()]);
+            }
+        }
+    }
+
+    if (write_preview) {
+        m_image_buffer.save_image_raw(preview_filename, 1.0);
+    }
+
+    m_image_buffer.save_image_png(filename);
+}

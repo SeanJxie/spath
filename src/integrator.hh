@@ -18,7 +18,7 @@ struct Path_integrator {
     // Could be interesting to move to a sampled spectrum of visible light instead of just RGB. 
     // Intuitively, SEEMS simple enough.
 
-    Vec3 li_recursive(const Ray& ray, const Scene& scene, Sampler& sampler, int depth) const;
+    Vec3 li_recursive(const Ray& ray, const Scene& scene, Sampler& sampler, int depth) const; // DEPRECATED
     Vec3 li_iterative(const Ray& ray, const Scene& scene, Sampler& sampler) const;
 
     static double power_heuristic(double pdf_1, double pdf_2) {

@@ -93,6 +93,8 @@ void Mesh::load_from_obj(const char* filename) {
     std::string v_str1, v_str2, v_str3;
     std::vector<unsigned int> v_data1, v_data2, v_data3;
 
+    Uniform_sampler uid_sampler(123);
+
     while (file >> keyword) {
         if (keyword == "v") {
             file >> tmp_vec3.x >> tmp_vec3.y >> tmp_vec3.z;
@@ -120,7 +122,9 @@ void Mesh::load_from_obj(const char* filename) {
 
                     v_data1[2] - 1, 
                     v_data2[2] - 1, 
-                    v_data3[2] - 1
+                    v_data3[2] - 1,
+
+                    global_primitive_count++
                 }
             );
 
@@ -174,6 +178,8 @@ bool Mesh::intersect_local(const Ray& r, Shape_intersection& intersection) const
 
         intersection.t = closest_isect.t;
         intersection.point = r.at(closest_isect.t);
+        intersection.set_shape(this);
+        intersection.set_primitive_uid(p.uid);
 
         if (m_use_smooth_shading) {
             // Interpolate the vertex normals using the stored intersection barycentric coords

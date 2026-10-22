@@ -12,6 +12,7 @@ struct Mesh_primitive {
     unsigned int iv1, iv2, iv3; // vertex coordinates
     unsigned int it1, it2, it3; // vertex texture
     unsigned int in1, in2, in3; // vertex normal
+    unsigned long uid; // tmp for now
 };
 
 struct Mesh : public Shape {
@@ -37,6 +38,8 @@ struct Mesh : public Shape {
         m_bvh.build(m_num_primitives, aabb_callback);
 
         m_use_smooth_shading = smooth_shading;
+        
+        m_type = SHAPE_MESH;
     };
 
     intersect_function m_primitive_intersect_callback = [this](unsigned int i, const Ray& r, Primitive_intersection& p) {

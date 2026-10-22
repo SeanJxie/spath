@@ -29,8 +29,10 @@ struct Renderer {
 
     void render_slow(const char* filename, bool write_preview);
 
-    // Quick scene preview render modes
+    // Quick scene preview render modes useful for debugging/scene set up
     void render_normals(const char* filename, bool write_preview);
+    void render_shapes(const char* filename, bool write_preview);
+    void render_primitives(const char* filename, bool write_preview);
 
     const Scene* m_scene;
     const Camera* m_camera;

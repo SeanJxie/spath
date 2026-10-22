@@ -1,5 +1,6 @@
 #include "integrator.hh"
 
+// DEPRECATED
 Vec3 Path_integrator::li_recursive(const Ray& ray, const Scene& scene, Sampler& sampler, int depth) const {
     // This is a very intuitive approach, since the rendering equation is recursive itself. That is,
     // to know the current L_i(ray), we need to know the next L_i(next_ray), since it's used in the intgral term
