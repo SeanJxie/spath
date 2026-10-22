@@ -58,7 +58,7 @@ void parse_scene_and_render(const char* scene_filename, const char* preview_file
 
     std::vector<std::unique_ptr<Material>> materials;
 
-    bool lazy = false; // for lazy rendering
+    std::string render_mode = "DEFAULT"; // for lazy rendering
 
     while (scene_file >> keyword) {
         if (keyword == "#") { // skip comments
@@ -69,6 +69,8 @@ void parse_scene_and_render(const char* scene_filename, const char* preview_file
 
         if (keyword == "IMAGE_DIMENSIONS") {
             scene_file >> image_width >> image_height;
+        } else if (keyword == "RENDER_MODE") {
+            scene_file >> render_mode;
         } else if (keyword == "SAMPLES_PER_PIXEL") {
             scene_file >> renderer_settings.samples_per_pixel;
         } else if (keyword == "MAXIMUM_RAY_BOUNCES") {
@@ -149,9 +151,7 @@ void parse_scene_and_render(const char* scene_filename, const char* preview_file
             scene_file >> output_filename;
         } else if (keyword == "USE_NEXT_EVENT_ESTIMATION") {
             scene_file >> renderer_settings.use_nee;
-        } else if (keyword == "LAZY") {
-            lazy = true;
-        }else {
+        } else {
             std::cout << "Unrecognized keyword: " << keyword << std::endl;
         }
     }
@@ -176,7 +176,7 @@ void parse_scene_and_render(const char* scene_filename, const char* preview_file
     // tmp
     scene.m_bvh.save_to_disk("bvh.txt");
   
-    if (lazy) {
+    if (render_mode == "NORMALS") {
         aperture_radius = 0.0;
     }
 
@@ -185,10 +185,12 @@ void parse_scene_and_render(const char* scene_filename, const char* preview_file
     Camera camera(camera_position, camera_target, image_width, image_height, fov, aperture_radius, focus_distance);
     Renderer renderer(scene, camera, renderer_settings);
 
-    if (lazy) {
-        renderer.render_lazy(output_filename.c_str(), true);
-    } else {
+    if (render_mode == "NORMALS") {
+        renderer.render_normals(output_filename.c_str(), true);
+    } else if (render_mode == "DEFAULT") {
         renderer.render_slow(output_filename.c_str(), true);
+    } else {
+        std::cout << "Unrecognized render mode: " << render_mode << std::endl;
     }
 }
 

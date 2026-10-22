@@ -40,7 +40,7 @@ void Renderer::render_slow(const char* filename, bool write_preview) {
     std::cout << std::endl << "[RENDER] Render finished in " << elapsed_time.count() << " seconds." << std::endl;
 }
 
-void Renderer::render_lazy(const char* filename, bool write_preview) {
+void Renderer::render_normals(const char* filename, bool write_preview) {
     int width = m_image_buffer.m_width;
     int height = m_image_buffer.m_height;
 
@@ -52,21 +52,12 @@ void Renderer::render_lazy(const char* filename, bool write_preview) {
 
     Uniform_sampler sampler(67);
 
-    std::unordered_map<const Shape*, Vec3> shape_to_colour;
-
     for (int i = 0; i < height; ++i) {
         for (int j = 0; j < width; ++j) {
             ray = m_camera->cast_ray(i, j, VEC2_ZERO, VEC2_ZERO);
             
             if (m_scene->intersect(ray, isect)) {
                 hit_shape = isect.get_shape();
-                
-                // //  If shape doesn't exist, add it and assign a new random colour
-                // if (shape_to_colour.find(hit_shape) == shape_to_colour.end()) {
-                //     if (hit_shape.)
-                //     Vec3 colour = Vec3{sampler.get_1d(), sampler.get_1d(), sampler.get_1d()};
-                //     shape_to_colour.emplace(hit_shape, colour);
-                // }
 
                 // Map normals from [-1, 1] to [0, 1]
                 m_image_buffer.add_pixel_sample(i, j, (isect.normal + VEC3_ONE) * 0.5);
