@@ -75,6 +75,8 @@ void Renderer::render_flythrough(
 
     for (double t = 0.0; t < length; t += time_step) {
         
+        std::cout << "[RENDER] Frame " << frame + 1 <<  ", t = " << t << "s" << std::endl;
+
         // Locate interval and interpolate camera state
         Camera_state camera_t;
         
@@ -113,22 +115,22 @@ void Renderer::render_flythrough(
         // Render scene using camera_t
         m_camera->set_state(camera_t);
         
-        std::stringstream frame_filename_ss;
-        frame_filename_ss << "frame_" << frame << ".png";
-        const char* frame_filename = frame_filename_ss.str().c_str();
-        ++frame;
+        std::string frame_filename(filename);
+        size_t delim = frame_filename.rfind('.');
+        frame_filename.insert(delim, "_" + std::to_string(frame));
 
         if (render_mode == "DEFAULT") {
-            render_slow(frame_filename, write_preview);
+            render_slow(frame_filename.c_str(), write_preview);
         } else if (render_mode == "NORMALS") {
-            render_normals(frame_filename, write_preview);
+            render_normals(frame_filename.c_str(), write_preview);
         } else if (render_mode == "SHAPES") {
-            render_shapes(frame_filename, write_preview);
+            render_shapes(frame_filename.c_str(), write_preview);
         } else if (render_mode == "PRIMITIVES") {
-            render_primitives(frame_filename, write_preview);
+            render_primitives(frame_filename.c_str(), write_preview);
         } 
 
         m_image_buffer.clear();
+        ++frame;
     }
 }
 

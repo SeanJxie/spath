@@ -3,5 +3,6 @@
 *.raw
 *.txt
 *.snapshot
+*.mp4
 /scenes_local
 !img/*

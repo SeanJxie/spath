@@ -31,7 +31,7 @@ def scale_to_fit(original_surface, max_width, max_height):
 pg.init()
 pg.display.set_caption("Spath Render Preview")
 
-main_surface = pg.display.set_mode((IMAGE_WIDTH, IMAGE_HEIGHT), pg.RESIZABLE)
+main_surface = pg.display.set_mode((600, 600), pg.RESIZABLE)
 image_surface = pg.Surface((0, 0))
 
 running = True
@@ -47,7 +47,8 @@ while running:
         # On resize, we maintain the aspect ratio by keeping the largest
         # dimension and scaling the other
         if event.type == pg.WINDOWRESIZED:
-            image_surface = scale_to_fit(image_surface, event.x, event.y)
+            if last_modified != -1:
+                image_surface = scale_to_fit(image_surface, event.x, event.y)
 
     # Check for file change by modified time
     try:

@@ -3,7 +3,7 @@
 
 #include <memory>
 #include <chrono>
-#include <sstream>
+#include <string>
 
 #include "image.hh"
 #include "camera.hh"
