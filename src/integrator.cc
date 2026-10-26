@@ -1,4 +1,5 @@
 #include "integrator.hh"
+#include "renderer.hh" // For Renderer_profile
 
 // DEPRECATED
 Vec3 Path_integrator::li_recursive(const Ray& ray, const Scene& scene, Sampler& sampler, int depth) const {
@@ -106,7 +107,8 @@ Vec3 Path_integrator::li_recursive(const Ray& ray, const Scene& scene, Sampler& 
     return emitted_radiance + direct_radiance + indirect_radiance;
 }
  
-Vec3 Path_integrator::li_iterative(const Ray& ray, const Scene& scene, Sampler& sampler) const {
+Vec3 Path_integrator::li_iterative(
+    const Ray& ray, const Scene& scene, Sampler& sampler, Renderer_profile& profile) const {
     // Iterative approach is a little different, since we don't have the ability to 
     // recursively query the L_i of the next ray. Should be a little faster though, and 
     // easier to port to the GPU
@@ -155,6 +157,8 @@ Vec3 Path_integrator::li_iterative(const Ray& ray, const Scene& scene, Sampler& 
             }
             break;
         }
+
+        ++profile.total_ray_intersections;
 
         // Registered a hit!
 

@@ -7,6 +7,8 @@
 #include "sample.hh"
 #include "bsdf.hh"
 
+struct Renderer_profile;
+
 struct Path_integrator {
     Path_integrator(int max_bounces, bool use_nee, bool use_basic_environment_light) 
         : m_max_bounces(max_bounces), m_use_nee(use_nee), m_use_basic_environment_light(use_basic_environment_light) {};
@@ -19,7 +21,7 @@ struct Path_integrator {
     // Intuitively, SEEMS simple enough.
 
     Vec3 li_recursive(const Ray& ray, const Scene& scene, Sampler& sampler, int depth) const; // DEPRECATED
-    Vec3 li_iterative(const Ray& ray, const Scene& scene, Sampler& sampler) const;
+    Vec3 li_iterative(const Ray& ray, const Scene& scene, Sampler& sampler, Renderer_profile& profile) const;
 
     static double power_heuristic(double pdf_1, double pdf_2) {
         double pdf_1_sqr = pdf_1 * pdf_1;

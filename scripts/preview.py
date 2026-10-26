@@ -31,7 +31,7 @@ def scale_to_fit(original_surface, max_width, max_height):
 pg.init()
 pg.display.set_caption("Spath Render Preview")
 
-main_surface = pg.display.set_mode((600, 600), pg.RESIZABLE)
+main_surface = pg.display.set_mode((800, 800), pg.RESIZABLE)
 image_surface = pg.Surface((0, 0))
 
 running = True
@@ -47,8 +47,10 @@ while running:
         # On resize, we maintain the aspect ratio by keeping the largest
         # dimension and scaling the other
         if event.type == pg.WINDOWRESIZED:
-            if last_modified != -1:
+            try:
                 image_surface = scale_to_fit(image_surface, event.x, event.y)
+            except:
+                pass
 
     # Check for file change by modified time
     try:
@@ -61,11 +63,7 @@ while running:
             image = np.swapaxes(image, 0, 1) # for pygame compatibility
             image_surface = pg.surfarray.make_surface(image)
             image_surface = scale_to_fit(image_surface, *main_surface.get_size())
-
-    except FileNotFoundError:
-        pass
-
-    except ValueError:
+    except:
         pass
 
     # Draw image
@@ -83,3 +81,4 @@ while running:
 
     pg.display.update()
 
+os.remove(SNAPSHOT_FILEPATH)

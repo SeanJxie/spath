@@ -1,6 +1,8 @@
 #include "renderer.hh"
 
 void Renderer::write_snapshot(const Renderer_snapshot_metadata& snapshot, double gamma) const {
+    // Currently, unused snapshot.time
+    
     std::vector<uint8_t> rgb8_data = m_image_buffer.to_rgb8(snapshot.samples, gamma);
     int width = m_image_buffer.m_width;
     int height = m_image_buffer.m_height;
@@ -16,7 +18,7 @@ void Renderer::write_snapshot(const Renderer_snapshot_metadata& snapshot, double
 }
 
 
-void Renderer::render_slow(const char* filename, bool write_snapshots) {
+void Renderer::render_slow(const char* filename, bool write_snapshots, Renderer_profile& profile) {
     int width = m_image_buffer.m_width;
     int height = m_image_buffer.m_height;
 
@@ -29,37 +31,45 @@ void Renderer::render_slow(const char* filename, bool write_snapshots) {
     Ray ray;
     Vec3 output_radiance; // Radiance will be compressed into 3 channels R, G, B
 
-    auto start_time = std::chrono::high_resolution_clock::now();
+    auto start_time = std::chrono::steady_clock::now();
 
     for (int sample = 0; sample < samples_per_pixel; ++sample) {
         std::cout << "\r[RENDER] Rendering sample " << sample + 1 << " of " << samples_per_pixel << std::flush;
+
+        auto sample_start_time = std::chrono::steady_clock::now();
 
         for (int i = 0; i < height; ++i) {
             for (int j = 0; j < width; ++j) {
                 ray = m_camera->cast_ray(i, j, sampler.get_2d(), sampler.get_2d());            
                 m_image_buffer.add_pixel_sample(
                     i, j, 
-                    integrator.li_iterative(ray, *m_scene, sampler)
-                    //integrator.li_recursive(ray, *m_scene, sampler, 0)
+                    integrator.li_iterative(ray, *m_scene, sampler, profile)
                 );
             }
         }
 
-        if (write_snapshots) {
-            auto now = std::chrono::high_resolution_clock::now();
-            std::chrono::duration<double> elapsed_time = now - start_time;
+        auto now = std::chrono::steady_clock::now();
+        std::chrono::duration<double> sample_time = now - sample_start_time;
 
+        profile.average_sample_time += sample_time.count();
+
+        if (write_snapshots) {
             Renderer_snapshot_metadata snapshot;
-            snapshot.time = elapsed_time.count();
+            snapshot.time = sample_time.count();
             snapshot.samples = sample + 1;
             write_snapshot(snapshot, m_settings->gamma);
         }
     }
 
-    auto end_time = std::chrono::high_resolution_clock::now();
-    std::chrono::duration<double> elapsed_time = end_time - start_time; // seconds
+    auto now = std::chrono::steady_clock::now();
+    std::chrono::duration<double> elapsed_time = now - start_time;
+    profile.total_time = elapsed_time.count();
 
-    std::cout << std::endl << "[RENDER] Render finished in " << elapsed_time.count() << " seconds." << std::endl;
+    // "normalize" the cummulated values to obtain averages
+    profile.average_sample_time /= samples_per_pixel;
+    profile.average_ray_intersections = static_cast<double>(profile.total_ray_intersections) / (width * height * samples_per_pixel);
+
+    std::cout << std::endl;
 
     m_image_buffer.save_image_png(filename, samples_per_pixel, m_settings->gamma);
 }
@@ -120,7 +130,8 @@ void Renderer::render_flythrough(
         frame_filename.insert(delim, "_" + std::to_string(frame));
 
         if (render_mode == "DEFAULT") {
-            render_slow(frame_filename.c_str(), write_preview);
+            Renderer_profile profile;
+            render_slow(frame_filename.c_str(), write_preview, profile);
         } else if (render_mode == "NORMALS") {
             render_normals(frame_filename.c_str(), write_preview);
         } else if (render_mode == "SHAPES") {

@@ -262,7 +262,15 @@ void parse_scene_and_render(const char* scene_filename, const char* snapshot_fil
     } else if (render_mode == "PRIMITIVES") {
         renderer.render_primitives(output_filename.c_str(), true);
     } else if (render_mode == "DEFAULT") {
-        renderer.render_slow(output_filename.c_str(), true);
+        Renderer_profile profile;
+        renderer.render_slow(output_filename.c_str(), true, profile);
+        std::cout << "--------------" << std::endl;
+        std::cout << "Render profile" << std::endl;
+        std::cout << "--------------" << std::endl;
+        std::cout << "Total render time:             " << profile.total_time << "s" << std::endl;
+        std::cout << "Average sample render time:    " << profile.average_sample_time << "s" << std::endl;
+        std::cout << "Total ray intersections:       " << profile.total_ray_intersections << std::endl;
+        std::cout << "Average intersections per ray: " << profile.average_ray_intersections << std::endl;
     } else {
         std::cout << "Unrecognized render mode: " << render_mode << std::endl;
     }

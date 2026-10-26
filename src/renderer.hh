@@ -26,6 +26,22 @@ struct Renderer_snapshot_metadata {
     int samples;
 };
 
+// Diagnostic timings/counts
+struct Renderer_profile {
+    double total_time;
+    double average_sample_time;
+
+    // A ray may intersect the scene, but not necesarily "bounce"
+    // in the physical sense
+    // It's throughput may be zero, or the sampled BSDF pdf may be zero,
+    // so we end the ray early
+    //
+    // So, total_ray_intersections, is an upper bound for a 
+    // hypothetical "total ray bounces" figure
+    uint64_t total_ray_intersections = 0;
+    double average_ray_intersections;
+};
+
 struct Renderer {
     Renderer(const Scene& scene, Camera& camera, const Renderer_settings& settings) 
         : m_scene(&scene),
@@ -36,7 +52,7 @@ struct Renderer {
 
     void write_snapshot(const Renderer_snapshot_metadata& snapshot, double gamma) const;
 
-    void render_slow(const char* filename, bool write_snapshots);
+    void render_slow(const char* filename, bool write_snapshots, Renderer_profile& profile);
 
     void render_flythrough(
         const char* filename,

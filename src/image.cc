@@ -39,7 +39,7 @@ void Image::add_pixel_sample(unsigned int i, unsigned int j, const Vec3& radianc
 
 
 void Image::save_image_png(const char* filename, int samples_per_pixel, double gamma) const { 
-    std::cout << "Trying to save image as " << filename << std::endl;   
+    std::cout << "Saving image as " << filename << std::endl;   
     std::vector<uint8_t> rgb8_data = to_rgb8(samples_per_pixel, gamma);
 
     if (stbi_write_png(filename, m_width, m_height, 3, rgb8_data.data(), m_width * 3) == 0) {
