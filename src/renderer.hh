@@ -3,6 +3,7 @@
 
 #include <memory>
 #include <chrono>
+#include <sstream>
 
 #include "image.hh"
 #include "camera.hh"
@@ -14,9 +15,15 @@
 struct Renderer_settings {
     int samples_per_pixel;
     int max_bounces;
+    double gamma;
     bool use_nee;
     bool use_basic_environment_light;
-    const char* preview_filename;
+    const char* snapshot_filename;
+};
+
+struct Renderer_snapshot_metadata {
+    double time;
+    int samples;
 };
 
 struct Renderer {
@@ -27,15 +34,24 @@ struct Renderer {
           m_image_buffer(Image(camera.m_width, camera.m_height)) 
     {};
 
-    void render_slow(const char* filename, bool write_preview);
+    void write_snapshot(const Renderer_snapshot_metadata& snapshot, double gamma) const;
+
+    void render_slow(const char* filename, bool write_snapshots);
+
+    void render_flythrough(
+        const char* filename,
+        std::vector<std::pair<double, Camera_state>> camera_keyframes,
+        double framerate, double length, bool write_snapshots, std::string render_mode
+    );
 
     // Quick scene preview render modes useful for debugging/scene set up
-    void render_normals(const char* filename, bool write_preview);
-    void render_shapes(const char* filename, bool write_preview);
-    void render_primitives(const char* filename, bool write_preview);
+    void render_normals(const char* filename, bool write_snapshots);
+    void render_shapes(const char* filename, bool write_snapshots);
+    void render_primitives(const char* filename, bool write_snapshots);
+    
 
     const Scene* m_scene;
-    const Camera* m_camera;
+    Camera* m_camera; // would be const*, but render_flythrough modifies the camera according to keyframes
 
     Image m_image_buffer;
 

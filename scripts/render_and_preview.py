@@ -27,6 +27,7 @@ try:
     image_height = 0
     image = np.zeros((image_height, image_width, 3))
     output_filename = "NO_NAME.png"
+    render_mode = "DEFAULT"
     with open(spath_input_file, "r") as f:
         for line in f.readlines():
             if line.strip() != "":
@@ -37,6 +38,8 @@ try:
                     image_height = int(tokens[2])
                 elif keyword == "OUTPUT_FILE":
                     output_filename = tokens[1]
+                elif keyword == "RENDER_MODE":
+                    render_mode = tokens[1]
 
     
     last_modified = 0
@@ -61,7 +64,8 @@ try:
                     image = data.reshape(image_height, image_width, 3)
 
                     image = np.clip(image, 0.0, 1.0)               # clamp any outliers
-                    image = np.power(image, 1.0 / GAMMA)           # gamma correction
+                    if render_mode == "DEFAULT":
+                        image = np.power(image, 1.0 / GAMMA)       # gamma correction
                     image = (image * 255).astype(np.uint8)         # convert to 0-255 RGB
                     image = cv2.cvtColor(image, cv2.COLOR_RGB2BGR) # convert to BGR to be viewed with opencv
 
