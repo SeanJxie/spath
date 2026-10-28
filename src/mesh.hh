@@ -3,6 +3,8 @@
 
 #include <sstream>
 
+#include "fast_obj.hh"
+
 #include "shape.hh"
 #include "bvh.hh"
 

@@ -6,7 +6,7 @@
 #include <algorithm>
 #include <fstream>
 
-#include "stb_image_write.h"
+#include "stb_image_write.hh"
 
 #include "vector.hh"
 

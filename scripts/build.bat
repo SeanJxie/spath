@@ -19,6 +19,7 @@ g++ ^
 .\src\parse.cc ^
 .\src\mesh.cc ^
 .\src\stb_image_write.cc ^
+.\src\fast_obj.cc ^
 -o spath.exe ^
 -O3 ^
 -std=c++17

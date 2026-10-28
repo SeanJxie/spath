@@ -203,7 +203,6 @@ void parse_scene_and_render(const char* scene_filename, const char* snapshot_fil
             auto mesh = std::make_unique<Mesh>(obj_filename.c_str(), position, scale, rotation, use_smooth_shading);
             mesh->set_material(parse_material(scene_file));
             scene.add_shape(std::move(mesh));
-
         } else if (keyword == "OUTPUT_FILE") {
             scene_file >> output_filename;
         } else if (keyword == "USE_NEXT_EVENT_ESTIMATION") {

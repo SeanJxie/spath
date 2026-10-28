@@ -86,60 +86,98 @@ std::vector<unsigned int> parse_vertex_data(std::string v) {
 }
 
 void Mesh::load_from_obj(const char* filename) {
-    std::ifstream file(filename);
-    std::string keyword;
 
-    Vec3 tmp_vec3;
-    std::string v_str1, v_str2, v_str3;
-    std::vector<unsigned int> v_data1, v_data2, v_data3;
+    std::cout << "Loading OBJ with fast_obj" << std::endl;
+    fastObjMesh* mesh = fast_obj_read(filename);
 
-    Uniform_sampler uid_sampler(123);
+    m_vertex_lookup.resize(mesh->position_count);
+    m_vertex_normals.resize(mesh->normal_count);
+    m_primitives.resize(mesh->face_count);
+    m_primitive_normals.resize(mesh->face_count);
+    
+    m_num_primitives = mesh->face_count;
 
-    while (file >> keyword) {
-        if (keyword == "v") {
-            file >> tmp_vec3.x >> tmp_vec3.y >> tmp_vec3.z;
-            m_vertex_lookup.push_back(tmp_vec3);
-        } else if (keyword == "vn") {
-            file >> tmp_vec3.x >> tmp_vec3.y >> tmp_vec3.z;
-            m_vertex_normals.push_back(tmp_vec3);
-        } else if (keyword == "f") {
-            file >> v_str1 >> v_str2 >> v_str3;
+    for (int i = 0; i < mesh->index_count; i += 3) {
+        fastObjIndex a = mesh->indices[i];
+        fastObjIndex b = mesh->indices[i + 1];
+        fastObjIndex c = mesh->indices[i + 2];
 
-            // Order is [ vertex, vertex texture, vertex normal ]
-            v_data1 = parse_vertex_data(v_str1);
-            v_data2 = parse_vertex_data(v_str2);
-            v_data3 = parse_vertex_data(v_str3);
+        // Position indices
+        unsigned int p0 = a.p;
+        unsigned int p1 = b.p;
+        unsigned int p2 = c.p;
 
-            m_primitives.push_back(
-                Mesh_primitive{
-                    v_data1[0] - 1, 
-                    v_data2[0] - 1, 
-                    v_data3[0] - 1,
+        // Normal indices
+        unsigned int n0 = a.n;
+        unsigned int n1 = b.n;
+        unsigned int n2 = c.n;
 
-                    v_data1[1] - 1, 
-                    v_data2[1] - 1, 
-                    v_data3[1] - 1,
+        // Texture coordinate indices
+        unsigned int t0 = a.t;
+        unsigned int t1 = b.t;
+        unsigned int t2 = c.t;
 
-                    v_data1[2] - 1, 
-                    v_data2[2] - 1, 
-                    v_data3[2] - 1,
-
-                    global_primitive_count++
-                }
-            );
-
-            // Precompute normal for this triangle (primitive)
-            // assuming CCW winding
-            const Vec3& v1 = m_vertex_lookup[v_data1[0] - 1];
-            const Vec3& v2 = m_vertex_lookup[v_data2[0] - 1];
-            const Vec3& v3 = m_vertex_lookup[v_data3[0] - 1];
-
-            Vec3 normal = (v2 - v1).cross(v3 - v1).normalized();
-            m_primitive_normals.push_back(normal);
-
-            ++m_num_primitives;
-        }
+        
     }
+
+    std::cout << "Finished loading OBJ with fast_obj" << std::endl;
+
+    // std::ifstream file(filename);
+    // std::string keyword;
+
+    // Vec3 tmp_vec3;
+    // std::string v_str1, v_str2, v_str3;
+    // std::vector<unsigned int> v_data1, v_data2, v_data3;
+
+    // Uniform_sampler uid_sampler(123);
+
+    // while (file >> keyword) {
+    //     if (keyword == "v") {
+    //         file >> tmp_vec3.x >> tmp_vec3.y >> tmp_vec3.z;
+    //         m_vertex_lookup.push_back(tmp_vec3);
+    //     } else if (keyword == "vn") {
+    //         file >> tmp_vec3.x >> tmp_vec3.y >> tmp_vec3.z;
+    //         m_vertex_normals.push_back(tmp_vec3);
+    //     } else if (keyword == "f") {
+    //         file >> v_str1 >> v_str2 >> v_str3;
+
+    //         // Order is [ vertex, vertex texture, vertex normal ]
+    //         v_data1 = parse_vertex_data(v_str1);
+    //         v_data2 = parse_vertex_data(v_str2);
+    //         v_data3 = parse_vertex_data(v_str3);
+
+    //         m_primitives.push_back(
+    //             Mesh_primitive{
+    //                 v_data1[0] - 1, 
+    //                 v_data2[0] - 1, 
+    //                 v_data3[0] - 1,
+
+    //                 v_data1[1] - 1, 
+    //                 v_data2[1] - 1, 
+    //                 v_data3[1] - 1,
+
+    //                 v_data1[2] - 1, 
+    //                 v_data2[2] - 1, 
+    //                 v_data3[2] - 1,
+
+    //                 global_primitive_count++
+    //             }
+    //         );
+
+    //         // Precompute normal for this triangle (primitive)
+    //         // assuming CCW winding
+    //         const Vec3& v1 = m_vertex_lookup[v_data1[0] - 1];
+    //         const Vec3& v2 = m_vertex_lookup[v_data2[0] - 1];
+    //         const Vec3& v3 = m_vertex_lookup[v_data3[0] - 1];
+
+    //         Vec3 normal = (v2 - v1).cross(v3 - v1).normalized();
+    //         m_primitive_normals.push_back(normal);
+
+    //         ++m_num_primitives;
+    //     }
+    // }
+
+    fast_obj_destroy(mesh);
 }
 
 Aabb Mesh::get_bounding_box_local() const {
