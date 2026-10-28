@@ -88,37 +88,58 @@ std::vector<unsigned int> parse_vertex_data(std::string v) {
 void Mesh::load_from_obj(const char* filename) {
 
     std::cout << "Loading OBJ with fast_obj" << std::endl;
+    
     fastObjMesh* mesh = fast_obj_read(filename);
 
+    // Copy positions
     m_vertex_lookup.resize(mesh->position_count);
+
+    for (unsigned int i = 0; i < mesh->position_count; ++i) {
+        m_vertex_lookup[i] = Vec3{
+            mesh->positions[3 * i + 0],
+            mesh->positions[3 * i + 1],
+            mesh->positions[3 * i + 2]
+        };
+    }
+
+    // Copy vertex normals
     m_vertex_normals.resize(mesh->normal_count);
+
+    for (unsigned int i = 0; i < mesh->normal_count; ++i) {
+        m_vertex_normals[i] = Vec3{
+            mesh->normals[3 * i + 0],
+            mesh->normals[3 * i + 1],
+            mesh->normals[3 * i + 2]
+        };
+    }
+
+    // Build triangle primitives
     m_primitives.resize(mesh->face_count);
     m_primitive_normals.resize(mesh->face_count);
-    
     m_num_primitives = mesh->face_count;
 
-    for (int i = 0; i < mesh->index_count; i += 3) {
-        fastObjIndex a = mesh->indices[i];
-        fastObjIndex b = mesh->indices[i + 1];
-        fastObjIndex c = mesh->indices[i + 2];
+    unsigned int offset = 0;
 
-        // Position indices
-        unsigned int p0 = a.p;
-        unsigned int p1 = b.p;
-        unsigned int p2 = c.p;
+    for (unsigned int i = 0; i < mesh->face_count; ++i) {
+        unsigned int count = mesh->face_vertices[i]; // Assuming triangular faces
 
-        // Normal indices
-        unsigned int n0 = a.n;
-        unsigned int n1 = b.n;
-        unsigned int n2 = c.n;
+        fastObjIndex a = mesh->indices[offset + 0];
+        fastObjIndex b = mesh->indices[offset + 1];
+        fastObjIndex c = mesh->indices[offset + 2];
 
-        // Texture coordinate indices
-        unsigned int t0 = a.t;
-        unsigned int t1 = b.t;
-        unsigned int t2 = c.t;
+        m_primitives[i] = Mesh_primitive{a.p, b.p, c.p};
 
-        
+        // Compute primitive normal
+        const Vec3& v0 = m_vertex_lookup[a.p];
+        const Vec3& v1 = m_vertex_lookup[b.p];
+        const Vec3& v2 = m_vertex_lookup[c.p];
+
+        m_primitive_normals[i] = (v1 - v0).cross(v2 - v0).normalized();
+
+        offset += count;
     }
+
+    fast_obj_destroy(mesh);
 
     std::cout << "Finished loading OBJ with fast_obj" << std::endl;
 
@@ -176,8 +197,6 @@ void Mesh::load_from_obj(const char* filename) {
     //         ++m_num_primitives;
     //     }
     // }
-
-    fast_obj_destroy(mesh);
 }
 
 Aabb Mesh::get_bounding_box_local() const {

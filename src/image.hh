@@ -2,6 +2,7 @@
 #define IMAGE_HH
 
 #include <vector>
+#include <cstdint>
 #include <iostream>
 #include <algorithm>
 #include <fstream>
