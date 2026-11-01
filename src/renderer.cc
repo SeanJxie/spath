@@ -151,7 +151,6 @@ void Renderer::render_normals(const char* filename, bool write_snapshots) {
 
     Ray ray;
     Shape_intersection isect;
-    const Shape* hit_shape;
 
     Uniform_sampler sampler(67);
 
@@ -161,8 +160,6 @@ void Renderer::render_normals(const char* filename, bool write_snapshots) {
             ray = m_camera->cast_ray(i, j, VEC2_ZERO, VEC2_ZERO);
             
             if (m_scene->intersect(ray, isect)) {
-                hit_shape = isect.get_shape();
-
                 // Map normals from [-1, 1] to [0, 1]
                 m_image_buffer.add_pixel_sample(i, j, (isect.normal + VEC3_ONE) * 0.5);
             }

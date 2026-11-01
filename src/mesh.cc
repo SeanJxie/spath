@@ -127,7 +127,12 @@ void Mesh::load_from_obj(const char* filename) {
         fastObjIndex b = mesh->indices[offset + 1];
         fastObjIndex c = mesh->indices[offset + 2];
 
-        m_primitives[i] = Mesh_primitive{a.p, b.p, c.p};
+        m_primitives[i] = Mesh_primitive{
+            a.p, b.p, c.p,
+            a.t, b.t, c.t,
+            a.n, b.n, c.n,
+            global_primitive_count++
+        };
 
         // Compute primitive normal
         const Vec3& v0 = m_vertex_lookup[a.p];
